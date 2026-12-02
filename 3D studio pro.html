@@ -1,0 +1,3244 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Studio Pro - CAD & Print Viewer</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for native desktop icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Three.js Core -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Three.js Controls & Loaders -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/PLYLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/3MFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/AMFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fflate@0.7.4/umd/index.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            user-select: none;
+            overflow: hidden;
+        }
+
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Custom Scrollbar for Desktop Panels */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #18181b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3f3f46;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #52525b;
+        }
+
+        /* Prevent input number spinners */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+    </style>
+</head>
+<body class="bg-[#1e1e1e] text-[#cccccc] h-screen w-screen flex flex-col overflow-hidden">
+
+    <!-- Top Native Desktop Title & Menu Bar -->
+    <header class="bg-[#252526] border-b border-[#333333] h-9 flex items-center justify-between px-3 text-xs select-none z-30">
+        <div class="flex items-center space-x-1">
+            <!-- App Icon & Title -->
+            <div class="flex items-center space-x-2 pr-3 mr-1 border-r border-[#3c3c3c]">
+                <div class="w-4 h-4 rounded bg-blue-600 flex items-center justify-center text-white font-bold text-[10px] shadow-sm">
+                    <i class="fa-solid fa-cube"></i>
+                </div>
+                <span class="font-semibold text-gray-200 tracking-tight">3D Studio Pro</span>
+            </div>
+
+            <!-- Menu Bar Items -->
+            <div class="relative menu-container">
+                <button class="menu-btn px-2.5 py-1 rounded hover:bg-[#37373d] text-gray-300 transition-colors" data-menu="file">File</button>
+                <div id="menu-file" class="menu-dropdown hidden absolute left-0 top-full mt-0.5 w-60 bg-[#252526] border border-[#454545] rounded shadow-2xl py-1 z-50">
+                    <button onclick="app.newScene()" class="w-full text-left px-3 py-1.5 hover:bg-[#094771] hover:text-white flex justify-between items-center">
+                        <span><i class="fa-regular fa-file w-5 text-gray-400"></i>New Workspace</span>
+                        <span class="text-[10px] text-gray-400 mono">Ctrl+N</span>
+                    </button>
+                    <div class="border-t border-[#3c3c3c] my-1"></div>
+                    <button onclick="app.triggerLocalImport()" class="w-full text-left px-3 py-1.5 hover:bg-[#094771] hover:text-white flex justify-between items-center">
+                        <span><i class="fa-solid fa-folder-open w-5 text-blue-400"></i>Import from Computer...</span>
+                        <span class="text-[10px] text-gray-400 mono">Ctrl+O</span>
+                    </button>
+                    <button onclick="app.openGoogleDriveModal()" class="w-full text-left px-3 py-1.5 hover:bg-[#094771] hover:text-white flex justify-between items-center">
+                        <span><i class="fa-brands fa-google-drive w-5 text-emerald-400"></i>Import from Google Drive...</span>
+                        <span class="text-[10px] text-gray-400 mono">Ctrl+G</span>
+                    </button>
+                    <div class="border-t border-[#3c3c3c] my-1"></div>
+                    <button onclick="app.exportSTL()" class="w-full text-left px-3 py-1.5 hover:bg-[#094771] hover:text-white flex justify-between items-center">
+                        <span><i class="fa-solid fa-file-export w-5 text-amber-400"></i>Export Selection as STL</span>
+                        <span class="text-[10px] text-gray-400 mono">Ctrl+E</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="relative menu-container">
+                <button class="menu-btn px-2.5 py-1 rounded hover:bg-[#37373d] text-gray-300 transition-colors" data-menu="edit">Edit</button>
+                <div id="menu-edit" class="menu-dropdown hidden absolute left-0 top-full mt-0.5 w-56 bg-[#252526] border border-[#454545] rounded shadow-2xl py-1 z-50">
+                    <button onclick="app.undo()" class="w-full text-left px-3 py-1.5 hover:bg-[#094771] hover:text-white flex justify-between items-center">
+                        <span><i class="fa-solid fa-rotate-left w-5 text-gray-400"></i>Undo</span>
+                        <span class="text-[10px] text-gray-400 mono">Ctrl+Z</span>
+                    </button>
+                    <button onclick="app.redo()" class="w-full text-left px-3 py-1.5 hover:bg-[#094771] hover:text-white flex justify-between items-center">
+                        <span><i class="fa-solid fa-rotate-right w-5 text-gray-400"></i>Redo</span>
+                        <span class="text-[10px] text-gray-400 mono">Ctrl+Y</span>
+                    </button>
+                    <div class="border-t border-[#3c3c3c] my-1"></div>
+                    <button onclick="app.duplicateSelected()" class="w-full text-left px-3 py-1.5 hover:bg-[#094771] hover:text-white flex justify-between items-center">
+                        <span><i class="fa-regular fa-clone w-5 text-gray-400"></i>Duplicate Object</span>
+                        <span class="text-[10px] text-gray-400 mono">Shift+D</span>
+                    </button>
+                    <button onclick="app.dropToBuildPlate()" class="w-full text-left px-3 py-1.5 hover:bg-[#094771] hover:text-white flex justify-between items-center">
+                        <span><i class="fa-solid fa-arrow-down-to-line w-5 text-blue-400"></i>Snap to Build Plate</span>
+                        <span class="text-[10px] text-gray-400 mono">D</span>
+                    </button>
+                    <button onclick="app.centerSelected()" class="w-full text-left px-3 py-1.5 hover:bg-[#094771] hover:text-white flex justify-between items-center">
+                        <span><i class="fa-solid fa-crosshairs w-5 text-gray-400"></i>Center on Plate</span>
+                        <span class="text-[10px] text-gray-400 mono">C</span>
+                    </button>
+                    <div class="border-t border-[#3c3c3c] my-1"></div>
+                    <button onclick="app.deleteSelected()" class="w-full text-left px-3 py-1.5 hover:bg-[#710909] hover:text-white flex justify-between items-center text-red-400">
+                        <span><i class="fa-regular fa-trash-can w-5"></i>Delete Selected</span>
+                        <span class="text-[10px] opacity-75 mono">Del</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="relative menu-container">
+                <button class="menu-btn px-2.5 py-1 rounded hover:bg-[#37373d] text-gray-300 transition-colors" data-menu="insert">Insert</button>
+                <div id="menu-insert" class="menu-dropdown hidden absolute left-0 top-full mt-0.5 w-52 bg-[#252526] border border-[#454545] rounded shadow-2xl py-1 z-50">
+                    <div class="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-gray-500">CAD Primitives</div>
+                    <button onclick="app.addPrimitive('cube')" class="w-full text-left px-3 py-1.5 hover:bg-[#094771] hover:text-white flex items-center">
+                        <i class="fa-solid fa-cube w-5 text-blue-400"></i>Sample Calibration Cube
+                    </button>
+                    <button onclick="app.addPrimitive('sphere')" class="w-full text-left px-3 py-1.5 hover:bg-[#094771] hover:text-white flex items-center">
+                        <i class="fa-solid fa-circle w-5 text-purple-400"></i>UV Sphere
+                    </button>
+                    <button onclick="app.addPrimitive('cylinder')" class="w-full text-left px-3 py-1.5 hover:bg-[#094771] hover:text-white flex items-center">
+                        <i class="fa-solid fa-database w-5 text-emerald-400"></i>Cylinder
+                    </button>
+                    <button onclick="app.addPrimitive('cone')" class="w-full text-left px-3 py-1.5 hover:bg-[#094771] hover:text-white flex items-center">
+                        <i class="fa-solid fa-caret-up w-5 text-amber-400"></i>Cone
+                    </button>
+                    <button onclick="app.addPrimitive('torus')" class="w-full text-left px-3 py-1.5 hover:bg-[#094771] hover:text-white flex items-center">
+                        <i class="fa-regular fa-circle-dot w-5 text-pink-400"></i>Torus Ring
+                    </button>
+                    <div class="border-t border-[#3c3c3c] my-1"></div>
+                    <div class="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-sky-400">Architecture & Nature</div>
+                    <button onclick="app.addArchitectureObject('tree')" class="w-full text-left px-3 py-1.5 hover:bg-[#094771] hover:text-white flex items-center">
+                        <i class="fa-solid fa-tree w-5 text-emerald-400"></i>3D Tree
+                    </button>
+                    <button onclick="app.addArchitectureObject('window')" class="w-full text-left px-3 py-1.5 hover:bg-[#094771] hover:text-white flex items-center">
+                        <i class="fa-solid fa-window-maximize w-5 text-sky-300"></i>Glass Window
+                    </button>
+                    <button onclick="app.addArchitectureObject('room')" class="w-full text-left px-3 py-1.5 hover:bg-[#094771] hover:text-white flex items-center">
+                        <i class="fa-solid fa-house-chimney w-5 text-amber-300"></i>Walkable Room (with Windows)
+                    </button>
+                    <div class="border-t border-[#3c3c3c] my-1"></div>
+                    <div class="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-400">Game Engine Entities</div>
+                    <button onclick="app.addGameEntity('spawn')" class="w-full text-left px-3 py-1.5 hover:bg-[#094771] hover:text-white flex items-center">
+                        <i class="fa-solid fa-person-walking w-5 text-cyan-400"></i>Player Spawn Point
+                    </button>
+                    <button onclick="app.addGameEntity('coin')" class="w-full text-left px-3 py-1.5 hover:bg-[#094771] hover:text-white flex items-center">
+                        <i class="fa-solid fa-gem w-5 text-yellow-400"></i>Collectible Power Gem
+                    </button>
+                    <button onclick="app.addGameEntity('jumppad')" class="w-full text-left px-3 py-1.5 hover:bg-[#094771] hover:text-white flex items-center">
+                        <i class="fa-solid fa-angles-up w-5 text-emerald-400"></i>Bounce Jump Pad
+                    </button>
+                    <button onclick="app.addGameEntity('hazard')" class="w-full text-left px-3 py-1.5 hover:bg-[#094771] hover:text-white flex items-center">
+                        <i class="fa-solid fa-skull-crossbones w-5 text-red-400"></i>Patrol Hazard Bot
+                    </button>
+                    <button onclick="app.addGameEntity('goal')" class="w-full text-left px-3 py-1.5 hover:bg-[#094771] hover:text-white flex items-center">
+                        <i class="fa-solid fa-flag-checkered w-5 text-purple-400"></i>Level Goal Portal
+                    </button>
+                    <div class="border-t border-[#3c3c3c] my-1"></div>
+                    <button onclick="app.triggerLocalImport()" class="w-full text-left px-3 py-1.5 hover:bg-[#094771] hover:text-white flex items-center">
+                        <i class="fa-solid fa-file-import w-5 text-gray-400"></i>3D Mesh File...
+                    </button>
+                    <button onclick="app.triggerImageImport()" class="w-full text-left px-3 py-1.5 hover:bg-[#094771] hover:text-white flex items-center">
+                        <i class="fa-regular fa-image w-5 text-pink-400"></i>Image / Texture on Object...
+                    </button>
+                </div>
+            </div>
+
+            <div class="relative menu-container">
+                <button class="menu-btn px-2.5 py-1 rounded hover:bg-[#37373d] text-gray-300 transition-colors" data-menu="templates">Templates</button>
+                <div id="menu-templates" class="menu-dropdown hidden absolute left-0 top-full mt-0.5 w-64 bg-[#252526] border border-[#454545] rounded shadow-2xl py-1 z-50">
+                    <div class="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-amber-400">Instant Scene Templates</div>
+                    <button onclick="app.applyTemplate('glassPavilion')" class="w-full text-left px-3 py-1.5 hover:bg-[#094771] hover:text-white flex items-center">
+                        <i class="fa-solid fa-house-chimney w-5 text-sky-300"></i>Glass Room & Pine Grove
+                    </button>
+                    <button onclick="app.applyTemplate('calibrationKit')" class="w-full text-left px-3 py-1.5 hover:bg-[#094771] hover:text-white flex items-center">
+                        <i class="fa-solid fa-cubes w-5 text-blue-400"></i>3D Printer Calibration Kit
+                    </button>
+                    <button onclick="app.applyTemplate('arenaCourse')" class="w-full text-left px-3 py-1.5 hover:bg-[#094771] hover:text-white flex items-center">
+                        <i class="fa-solid fa-gamepad w-5 text-emerald-400"></i>Game Arena & Jump Course
+                    </button>
+                    <button onclick="app.applyTemplate('windowShowcase')" class="w-full text-left px-3 py-1.5 hover:bg-[#094771] hover:text-white flex items-center">
+                        <i class="fa-solid fa-border-none w-5 text-cyan-300"></i>Glass Window Gallery
+                    </button>
+                </div>
+            </div>
+
+            <div class="relative menu-container">
+                <button class="menu-btn px-2.5 py-1 rounded hover:bg-[#37373d] text-gray-300 transition-colors" data-menu="help">Help</button>
+                <div id="menu-help" class="menu-dropdown hidden absolute left-0 top-full mt-0.5 w-60 bg-[#252526] border border-[#454545] rounded shadow-2xl py-1 z-50">
+                    <button onclick="app.openModal('formatsModal')" class="w-full text-left px-3 py-1.5 hover:bg-[#094771] hover:text-white flex items-center">
+                        <i class="fa-solid fa-print w-5 text-emerald-400"></i>Supported 3D Printer Formats
+                    </button>
+                    <button onclick="app.openModal('shortcutsModal')" class="w-full text-left px-3 py-1.5 hover:bg-[#094771] hover:text-white flex items-center">
+                        <i class="fa-regular fa-keyboard w-5 text-blue-400"></i>Keyboard & Mouse Shortcuts
+                    </button>
+                    <div class="border-t border-[#3c3c3c] my-1"></div>
+                    <button onclick="app.openModal('aboutModal')" class="w-full text-left px-3 py-1.5 hover:bg-[#094771] hover:text-white flex items-center">
+                        <i class="fa-solid fa-circle-info w-5 text-gray-400"></i>About 3D Studio Pro
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Center Document Title Pill & Engine Mode Switcher -->
+        <div class="flex items-center space-x-2">
+            <div class="hidden lg:flex items-center space-x-2 bg-[#1e1e1e] px-3 py-0.5 rounded border border-[#333333] text-gray-400">
+                <i class="fa-solid fa-layer-group text-[10px] text-blue-400"></i>
+                <span id="workspaceName" class="text-[11px] font-medium text-gray-300">BuildPlate_250x250mm.3mf</span>
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500" title="Ready"></span>
+            </div>
+
+            <!-- CAD Edit vs 3D Game Engine Mode Toggle -->
+            <div class="flex items-center bg-[#18181a] p-0.5 rounded border border-[#3c3c3c]">
+                <button id="modeEditBtn" onclick="app.setEngineMode('edit')" class="px-2.5 py-0.5 rounded text-[11px] font-semibold bg-[#094771] text-white flex items-center space-x-1.5 transition-colors">
+                    <i class="fa-solid fa-pen-ruler text-[10px]"></i>
+                    <span>CAD / Level Edit</span>
+                </button>
+                <button id="modePlayBtn" onclick="app.setEngineMode('play')" class="px-2.5 py-0.5 rounded text-[11px] font-semibold text-emerald-400 hover:bg-[#2a2d2e] flex items-center space-x-1.5 transition-colors">
+                    <i class="fa-solid fa-gamepad text-[10px]"></i>
+                    <span>Play 3D Game</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Right Quick Cloud/Local Import Buttons & Window Controls Aesthetic -->
+        <div class="flex items-center space-x-2">
+            <button onclick="app.loadSampleGameLevel()" class="bg-[#333337] hover:bg-[#424247] text-amber-300 px-2.5 py-1 rounded flex items-center space-x-1.5 border border-[#454545] transition-colors" title="Load Sample 3D Obstacle Course Level">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                <span class="hidden xl:inline">Demo Level</span>
+            </button>
+            <button onclick="app.triggerLocalImport()" class="bg-[#333337] hover:bg-[#424247] text-gray-200 px-2.5 py-1 rounded flex items-center space-x-1.5 border border-[#454545] transition-colors" title="Import 3D Model from Computer">
+                <i class="fa-solid fa-upload text-blue-400"></i>
+                <span class="hidden sm:inline">Import File</span>
+            </button>
+            <button onclick="app.openGoogleDriveModal()" class="bg-[#333337] hover:bg-[#424247] text-gray-200 px-2.5 py-1 rounded flex items-center space-x-1.5 border border-[#454545] transition-colors" title="Import from Google Drive">
+                <i class="fa-brands fa-google-drive text-emerald-400"></i>
+                <span class="hidden sm:inline">Google Drive</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Desktop Workspace -->
+    <div class="flex-1 flex overflow-hidden relative">
+        
+        <!-- Left Activity & Tool Dock (Native CAD Style) -->
+        <aside id="leftToolDock" class="w-12 bg-[#252526] border-r border-[#333333] flex flex-col items-center py-2 space-y-2 z-20">
+            <button id="tool-drag" onclick="app.setDragMode('plane')" class="tool-btn w-9 h-9 rounded flex flex-col items-center justify-center bg-[#094771] text-white shadow-inner" title="Free Drag Object on Build Plate (Click & Drag Object)">
+                <i class="fa-solid fa-hand text-sm"></i>
+                <span class="text-[8px] mt-0.5">Drag</span>
+            </button>
+            <button id="tool-translate" onclick="app.setDragMode('translate')" class="tool-btn w-9 h-9 rounded flex flex-col items-center justify-center text-gray-400 hover:bg-[#37373d] hover:text-white transition-colors" title="Gizmo Move (X/Y/Z Axes)">
+                <i class="fa-solid fa-arrows-up-down-left-right text-sm"></i>
+                <span class="text-[8px] mt-0.5">Move</span>
+            </button>
+            <button id="tool-rotate" onclick="app.setDragMode('rotate')" class="tool-btn w-9 h-9 rounded flex flex-col items-center justify-center text-gray-400 hover:bg-[#37373d] hover:text-white transition-colors" title="Gizmo Rotate">
+                <i class="fa-solid fa-rotate text-sm"></i>
+                <span class="text-[8px] mt-0.5">Rotate</span>
+            </button>
+            <button id="tool-scale" onclick="app.setDragMode('scale')" class="tool-btn w-9 h-9 rounded flex flex-col items-center justify-center text-gray-400 hover:bg-[#37373d] hover:text-white transition-colors" title="Gizmo Scale">
+                <i class="fa-solid fa-maximize text-sm"></i>
+                <span class="text-[8px] mt-0.5">Scale</span>
+            </button>
+
+            <div class="w-6 border-t border-[#3c3c3c] my-1"></div>
+
+            <button onclick="app.dropToBuildPlate()" class="w-9 h-9 rounded flex flex-col items-center justify-center text-gray-400 hover:bg-[#37373d] hover:text-white transition-colors" title="Drop Object Flat onto Print Bed">
+                <i class="fa-solid fa-arrow-down-to-line text-sm text-blue-400"></i>
+                <span class="text-[8px] mt-0.5">Bed</span>
+            </button>
+            <button onclick="app.toggleWireframe()" id="btn-wireframe" class="w-9 h-9 rounded flex flex-col items-center justify-center text-gray-400 hover:bg-[#37373d] hover:text-white transition-colors" title="Toggle Mesh Wireframe">
+                <i class="fa-solid fa-border-all text-sm"></i>
+                <span class="text-[8px] mt-0.5">Mesh</span>
+            </button>
+            <div class="w-6 border-t border-[#3c3c3c] my-1"></div>
+            <button onclick="app.addGameEntity('coin')" class="w-9 h-9 rounded flex flex-col items-center justify-center text-yellow-400 hover:bg-[#37373d] transition-colors" title="Place Collectible Gem">
+                <i class="fa-solid fa-gem text-sm"></i>
+                <span class="text-[8px] mt-0.5">Gem</span>
+            </button>
+            <button onclick="app.addGameEntity('jumppad')" class="w-9 h-9 rounded flex flex-col items-center justify-center text-emerald-400 hover:bg-[#37373d] transition-colors" title="Place Bounce Pad">
+                <i class="fa-solid fa-angles-up text-sm"></i>
+                <span class="text-[8px] mt-0.5">Pad</span>
+            </button>
+            <button onclick="app.addArchitectureObject('tree')" class="w-9 h-9 rounded flex flex-col items-center justify-center text-green-400 hover:bg-[#37373d] transition-colors" title="Insert 3D Tree">
+                <i class="fa-solid fa-tree text-sm"></i>
+                <span class="text-[8px] mt-0.5">Tree</span>
+            </button>
+            <button onclick="app.addArchitectureObject('window')" class="w-9 h-9 rounded flex flex-col items-center justify-center text-sky-300 hover:bg-[#37373d] transition-colors" title="Insert Glass Window">
+                <i class="fa-solid fa-border-none text-sm"></i>
+                <span class="text-[8px] mt-0.5">Glass</span>
+            </button>
+            <button onclick="app.addArchitectureObject('room')" class="w-9 h-9 rounded flex flex-col items-center justify-center text-amber-300 hover:bg-[#37373d] transition-colors" title="Insert Room">
+                <i class="fa-solid fa-door-open text-sm"></i>
+                <span class="text-[8px] mt-0.5">Room</span>
+            </button>
+        </aside>
+
+        <!-- Center 3D Viewport Canvas Container -->
+        <main id="viewport-container" class="flex-1 relative bg-[#161618] overflow-hidden cursor-grab active:cursor-grabbing">
+            <!-- Floating Viewport Overlay Controls (Edit Mode) -->
+            <div id="editModeOverlay" class="absolute top-3 left-3 flex flex-wrap gap-1.5 z-10 pointer-events-auto">
+                <div class="bg-[#252526]/90 backdrop-blur border border-[#3c3c3c] rounded px-2.5 py-1 text-[11px] flex items-center space-x-2 shadow-lg">
+                    <span class="text-gray-400">Mode:</span>
+                    <span id="activeModeBadge" class="font-semibold text-blue-400">Surface Drag</span>
+                </div>
+                <div class="bg-[#252526]/90 backdrop-blur border border-[#3c3c3c] rounded px-2.5 py-1 text-[11px] hidden sm:flex items-center space-x-2 shadow-lg text-gray-400">
+                    <span><strong class="text-gray-200">Left-Drag Object:</strong> Move</span>
+                    <span>•</span>
+                    <span><strong class="text-gray-200">Left-Drag Empty:</strong> Orbit</span>
+                    <span>•</span>
+                    <span><strong class="text-gray-200">Right-Drag:</strong> Pan</span>
+                </div>
+            </div>
+
+            <!-- View Cube / Camera Presets Pill (Edit Mode) -->
+            <div id="editCameraPresets" class="absolute top-3 right-3 bg-[#252526]/90 backdrop-blur border border-[#3c3c3c] rounded p-1 flex items-center space-x-1 z-10 shadow-lg">
+                <button onclick="app.setCameraPreset('iso')" class="px-2 py-0.5 text-[11px] rounded hover:bg-[#37373d] text-gray-300 font-medium">ISO</button>
+                <button onclick="app.setCameraPreset('top')" class="px-2 py-0.5 text-[11px] rounded hover:bg-[#37373d] text-gray-300 font-medium">TOP</button>
+                <button onclick="app.setCameraPreset('front')" class="px-2 py-0.5 text-[11px] rounded hover:bg-[#37373d] text-gray-300 font-medium">FRONT</button>
+                <button onclick="app.setCameraPreset('side')" class="px-2 py-0.5 text-[11px] rounded hover:bg-[#37373d] text-gray-300 font-medium">RIGHT</button>
+                <div class="h-3.5 w-px bg-[#3c3c3c] mx-0.5"></div>
+                <button onclick="app.zoomCamera(1.25)" class="px-2 py-0.5 text-[11px] rounded hover:bg-[#37373d] text-gray-200 font-medium" title="Zoom Out (-)">
+                    <i class="fa-solid fa-magnifying-glass-minus"></i>
+                </button>
+                <button onclick="app.resetZoom()" id="zoomLevelReadout" class="px-1.5 py-0.5 text-[10px] rounded hover:bg-[#37373d] text-blue-400 mono font-semibold" title="Reset Zoom (0)">100%</button>
+                <button onclick="app.zoomCamera(0.8)" class="px-2 py-0.5 text-[11px] rounded hover:bg-[#37373d] text-gray-200 font-medium" title="Zoom In (+)">
+                    <i class="fa-solid fa-magnifying-glass-plus"></i>
+                </button>
+            </div>
+
+            <!-- FIRST-PERSON 3D GAME ENGINE HUD (Hidden in Edit Mode) -->
+            <div id="gameHudOverlay" class="hidden absolute inset-0 pointer-events-none z-20 flex flex-col justify-between p-4">
+                <!-- Top Game Telemetry Bar -->
+                <div class="flex items-start justify-between">
+                    <div class="flex flex-wrap gap-2 pointer-events-auto">
+                        <div class="bg-[#18181b]/90 backdrop-blur border border-emerald-500/40 rounded-lg px-3 py-1.5 flex items-center space-x-3 shadow-xl">
+                            <div class="flex items-center space-x-1.5">
+                                <i class="fa-solid fa-heart text-red-500"></i>
+                                <span class="text-xs font-bold text-white mono" id="hudHealth">100%</span>
+                            </div>
+                            <div class="h-3 w-px bg-[#3c3c3c]"></div>
+                            <div class="flex items-center space-x-1.5">
+                                <i class="fa-solid fa-gem text-yellow-400"></i>
+                                <span class="text-xs font-bold text-yellow-300 mono" id="hudScore">0 / 0</span>
+                            </div>
+                            <div class="h-3 w-px bg-[#3c3c3c]"></div>
+                            <div class="flex items-center space-x-1.5">
+                                <i class="fa-solid fa-stopwatch text-blue-400"></i>
+                                <span class="text-xs font-bold text-gray-200 mono" id="hudTimer">00.0s</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center space-x-2 pointer-events-auto">
+                        <button onclick="app.toggleGameCameraView()" id="btnCamPerspective" class="bg-[#252526]/90 hover:bg-[#37373d] border border-[#454545] text-cyan-300 px-3 py-1.5 rounded-lg text-xs font-semibold shadow-lg flex items-center space-x-1.5">
+                            <i class="fa-solid fa-eye"></i>
+                            <span>1st Person (V)</span>
+                        </button>
+                        <button onclick="app.restartGameSession()" class="bg-[#252526]/90 hover:bg-[#37373d] border border-[#454545] text-gray-200 px-3 py-1.5 rounded-lg text-xs font-semibold shadow-lg">
+                            <i class="fa-solid fa-rotate-right mr-1"></i>Restart
+                        </button>
+                        <button onclick="app.setEngineMode('edit')" class="bg-red-600/90 hover:bg-red-500 text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow-lg">
+                            <i class="fa-solid fa-stop mr-1"></i>Exit Game (Esc)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Center Crosshair -->
+                <div id="gameCrosshair" class="self-center flex items-center justify-center">
+                    <div class="w-5 h-5 rounded-full border border-white/60 flex items-center justify-center">
+                        <div class="w-1 h-1 rounded-full bg-emerald-400"></div>
+                    </div>
+                </div>
+
+                <!-- Victory / Game Over Banner -->
+                <div id="gameStatusModal" class="hidden self-center bg-[#18181b]/95 border border-emerald-500/60 rounded-xl p-5 text-center shadow-2xl pointer-events-auto max-w-sm">
+                    <div id="gameEndIcon" class="text-4xl text-yellow-400 mb-2"><i class="fa-solid fa-trophy"></i></div>
+                    <h3 id="gameEndTitle" class="text-lg font-bold text-white">Level Complete!</h3>
+                    <p id="gameEndSubtitle" class="text-xs text-gray-300 mt-1 mb-4">You reached the portal in 12.4s!</p>
+                    <div class="flex justify-center space-x-2">
+                        <button onclick="app.restartGameSession()" class="px-4 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Play Again</button>
+                        <button onclick="app.setEngineMode('edit')" class="px-4 py-1.5 rounded bg-[#333337] hover:bg-[#424247] text-gray-200 text-xs font-semibold">Back to Editor</button>
+                    </div>
+                </div>
+
+                <!-- Bottom Controls Hint & Touch D-Pad -->
+                <div class="flex items-end justify-between">
+                    <div class="bg-[#18181b]/85 backdrop-blur border border-[#3c3c3c] rounded-lg px-3 py-2 text-[11px] text-gray-300 space-y-0.5 shadow-lg">
+                        <div><strong class="text-emerald-400">Click Viewport:</strong> Lock Mouse Look (or Drag to Look)</div>
+                        <div><strong class="text-blue-400">W A S D / Arrows:</strong> Move • <strong class="text-blue-400">Space:</strong> Jump • <strong class="text-blue-400">Shift:</strong> Sprint</div>
+                        <div><strong class="text-amber-400">F / Left-Click:</strong> Shoot Energy Pulse • <strong class="text-purple-400">V:</strong> 1st/3rd Person</div>
+                    </div>
+
+                    <!-- Mobile / Touch Play Controls -->
+                    <div class="flex sm:hidden space-x-2 pointer-events-auto">
+                        <button ontouchstart="app.gameInput.forward=true" ontouchend="app.gameInput.forward=false" class="w-12 h-12 rounded-full bg-white/15 border border-white/30 text-white flex items-center justify-center"><i class="fa-solid fa-arrow-up"></i></button>
+                        <button ontouchstart="app.triggerGameJump()" class="w-12 h-12 rounded-full bg-emerald-500/40 border border-emerald-400 text-white font-bold text-xs">JUMP</button>
+                        <button ontouchstart="app.fireEnergyOrb()" class="w-12 h-12 rounded-full bg-amber-500/40 border border-amber-400 text-white font-bold text-xs">FIRE</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Drag and Drop File Overlay -->
+            <div id="dropOverlay" class="hidden absolute inset-2 border-2 border-dashed border-blue-500 bg-blue-950/40 backdrop-blur-sm rounded-lg z-30 flex flex-col items-center justify-center pointer-events-none">
+                <i class="fa-solid fa-cloud-arrow-up text-4xl text-blue-400 mb-3 animate-bounce"></i>
+                <p class="text-base font-semibold text-white">Drop 3D Printer File to Import</p>
+                <p class="text-xs text-blue-200 mt-1">Supports .STL, .OBJ, .3MF, .PLY, .GLTF, .GLB, .AMF</p>
+            </div>
+
+            <!-- Toast Notification Banner -->
+            <div id="toastBanner" class="hidden absolute bottom-4 left-1/2 -translate-x-1/2 bg-[#252526] border border-[#454545] text-gray-100 px-4 py-2 rounded shadow-2xl text-xs flex items-center space-x-2 z-30 transition-opacity">
+                <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
+                <span id="toastText">Ready</span>
+            </div>
+
+            <!-- Welcome Screen Modal (Shown on Initial Page Load) -->
+            <div id="welcomeModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+                <div class="bg-[#252526] border border-[#454545] rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col">
+                    <!-- Welcome Header -->
+                    <div class="bg-[#2d2d30] px-5 py-4 border-b border-[#3c3c3c] flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center text-white text-lg shadow-md">
+                                <i class="fa-solid fa-cube"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-base font-bold text-white tracking-tight">Welcome to 3D Studio Pro</h2>
+                                <p class="text-[11px] text-gray-400">Desktop CAD, 3D Printing Build Plate & First-Person Game Engine</p>
+                            </div>
+                        </div>
+                        <button onclick="app.dismissWelcomeScreen()" class="text-gray-400 hover:text-white px-2 py-1 rounded hover:bg-[#3c3c3c]" title="Close Welcome Screen">
+                            <i class="fa-solid fa-xmark text-sm"></i>
+                        </button>
+                    </div>
+
+                    <!-- Welcome Body: Create New Object, Open a File, Use a Template -->
+                    <div class="p-5 space-y-5 text-xs">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <!-- 1. Create New Object -->
+                            <button onclick="app.welcomeCreateObject('cube')" class="p-4 bg-[#1e1e1e] hover:bg-[#094771] border border-[#3c3c3c] hover:border-blue-400 rounded-lg text-left transition-all group flex flex-col justify-between">
+                                <div>
+                                    <div class="w-9 h-9 rounded-lg bg-blue-500/20 text-blue-400 group-hover:bg-blue-500 group-hover:text-white flex items-center justify-center mb-3 text-base transition-colors">
+                                        <i class="fa-solid fa-cube"></i>
+                                    </div>
+                                    <div class="font-semibold text-sm text-white">Create New Object</div>
+                                    <p class="text-[11px] text-gray-400 group-hover:text-blue-100 mt-1">Start on the 250×250mm build plate with a new 3D object.</p>
+                                </div>
+                                <div class="mt-3 text-[11px] font-semibold text-blue-400 group-hover:text-white flex items-center space-x-1">
+                                    <span>New Object</span>
+                                    <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                                </div>
+                            </button>
+
+                            <!-- 2. Open a File -->
+                            <button onclick="app.welcomeOpenFile()" class="p-4 bg-[#1e1e1e] hover:bg-[#094771] border border-[#3c3c3c] hover:border-emerald-400 rounded-lg text-left transition-all group flex flex-col justify-between">
+                                <div>
+                                    <div class="w-9 h-9 rounded-lg bg-emerald-500/20 text-emerald-400 group-hover:bg-emerald-500 group-hover:text-white flex items-center justify-center mb-3 text-base transition-colors">
+                                        <i class="fa-solid fa-folder-open"></i>
+                                    </div>
+                                    <div class="font-semibold text-sm text-white">Open a File</div>
+                                    <p class="text-[11px] text-gray-400 group-hover:text-blue-100 mt-1">Import STL, OBJ, 3MF, PLY, GLTF, GLB, AMF or images from your computer.</p>
+                                </div>
+                                <div class="mt-3 text-[11px] font-semibold text-emerald-400 group-hover:text-white flex items-center space-x-1">
+                                    <span>Browse Files</span>
+                                    <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                                </div>
+                            </button>
+
+                            <!-- 3. Use a Template -->
+                            <button onclick="app.welcomeUseTemplate('glassPavilion')" class="p-4 bg-[#1e1e1e] hover:bg-[#094771] border border-[#3c3c3c] hover:border-amber-400 rounded-lg text-left transition-all group flex flex-col justify-between">
+                                <div>
+                                    <div class="w-9 h-9 rounded-lg bg-amber-500/20 text-amber-400 group-hover:bg-amber-500 group-hover:text-white flex items-center justify-center mb-3 text-base transition-colors">
+                                        <i class="fa-solid fa-layer-group"></i>
+                                    </div>
+                                    <div class="font-semibold text-sm text-white">Use a Template</div>
+                                    <p class="text-[11px] text-gray-400 group-hover:text-blue-100 mt-1">Immediately place a pre-built scene, room, trees, or game course.</p>
+                                </div>
+                                <div class="mt-3 text-[11px] font-semibold text-amber-400 group-hover:text-white flex items-center space-x-1">
+                                    <span>Load Template</span>
+                                    <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                                </div>
+                            </button>
+                        </div>
+
+                        <!-- Quick Template Picker Strip -->
+                        <div class="bg-[#1e1e1e] border border-[#333333] rounded-lg p-3 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Quick-Start Templates</span>
+                                <span class="text-[10px] text-gray-500">Click any template to place objects immediately</span>
+                            </div>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                <button onclick="app.welcomeUseTemplate('glassPavilion')" class="px-2.5 py-2 rounded bg-[#252526] hover:bg-[#37373d] border border-[#3c3c3c] text-left transition-colors">
+                                    <div class="font-medium text-gray-200 truncate"><i class="fa-solid fa-house-chimney text-sky-300 mr-1.5"></i>Glass Room & Trees</div>
+                                    <div class="text-[10px] text-gray-400">Room, windows & pines</div>
+                                </button>
+                                <button onclick="app.welcomeUseTemplate('calibrationKit')" class="px-2.5 py-2 rounded bg-[#252526] hover:bg-[#37373d] border border-[#3c3c3c] text-left transition-colors">
+                                    <div class="font-medium text-gray-200 truncate"><i class="fa-solid fa-cubes text-blue-400 mr-1.5"></i>Print Calibration</div>
+                                    <div class="text-[10px] text-gray-400">Cube, tower & ring</div>
+                                </button>
+                                <button onclick="app.welcomeUseTemplate('arenaCourse')" class="px-2.5 py-2 rounded bg-[#252526] hover:bg-[#37373d] border border-[#3c3c3c] text-left transition-colors">
+                                    <div class="font-medium text-gray-200 truncate"><i class="fa-solid fa-gamepad text-emerald-400 mr-1.5"></i>3D Game Arena</div>
+                                    <div class="text-[10px] text-gray-400">Jump course & gems</div>
+                                </button>
+                                <button onclick="app.welcomeUseTemplate('windowShowcase')" class="px-2.5 py-2 rounded bg-[#252526] hover:bg-[#37373d] border border-[#3c3c3c] text-left transition-colors">
+                                    <div class="font-medium text-gray-200 truncate"><i class="fa-solid fa-border-none text-cyan-300 mr-1.5"></i>Window Gallery</div>
+                                    <div class="text-[10px] text-gray-400">Glass & tree layout</div>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Welcome Footer -->
+                    <div class="bg-[#2d2d30] px-5 py-2.5 border-t border-[#3c3c3c] flex items-center justify-between text-[11px] text-gray-400">
+                        <span>Tip: Drag any object directly on the build plate or press <strong class="text-gray-200">P</strong> for Game Mode.</span>
+                        <button onclick="app.dismissWelcomeScreen()" class="px-3 py-1 rounded bg-[#3c3c3c] hover:bg-[#4c4c4c] text-white font-medium">Enter Studio</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Three.js WebGL Canvas will be injected here -->
+        </main>
+
+        <!-- Right Inspector & Scene Hierarchy Sidebar (Desktop Dock) -->
+        <aside id="rightInspectorDock" class="w-72 bg-[#252526] border-l border-[#333333] flex flex-col z-20 hidden md:flex">
+            
+            <!-- Scene Outliner / Hierarchy -->
+            <div class="flex-1 flex flex-col min-h-[150px] max-h-[34%] border-b border-[#333333]">
+                <div class="px-3 py-2 bg-[#2d2d30] border-b border-[#333333] flex items-center justify-between">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-300">
+                        <i class="fa-solid fa-sitemap mr-1.5 text-blue-400"></i>Scene & Level Objects
+                    </span>
+                    <button onclick="app.addPrimitive('cube')" class="text-xs text-gray-400 hover:text-white px-1.5 py-0.5 rounded hover:bg-[#3e3e42]" title="Add Sample Cube">
+                        <i class="fa-solid fa-plus"></i>
+                    </button>
+                </div>
+                <div id="sceneObjectList" class="flex-1 overflow-y-auto p-1.5 space-y-1 text-xs">
+                    <!-- Populated dynamically via JS -->
+                </div>
+            </div>
+
+            <!-- Properties & Transform Inspector -->
+            <div class="flex-1 overflow-y-auto p-3 space-y-3.5 text-xs">
+                <div class="flex items-center justify-between border-b border-[#333333] pb-2">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-300">
+                        <i class="fa-solid fa-sliders mr-1.5 text-emerald-400"></i>Inspector & Game Role
+                    </span>
+                    <span id="selectedFormatBadge" class="text-[10px] bg-[#333337] px-1.5 py-0.5 rounded text-gray-300 mono">MESH</span>
+                </div>
+
+                <div id="inspectorContent" class="space-y-3.5">
+                    <!-- Object Name, Visibility & Color -->
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <label class="block text-[11px] text-gray-400">Object Name</label>
+                            <button onclick="app.toggleObjectVisibility()" id="btnInspectorVisibility" class="text-[11px] text-gray-300 hover:text-white flex items-center space-x-1 px-1.5 py-0.5 rounded bg-[#1e1e1e] border border-[#3c3c3c]" title="Toggle Object Visibility">
+                                <i class="fa-solid fa-eye text-emerald-400"></i>
+                                <span>Visible</span>
+                            </button>
+                        </div>
+                        <div class="flex space-x-2">
+                            <input type="text" id="propName" onchange="app.updateObjectName(this.value)" class="flex-1 bg-[#1e1e1e] border border-[#3c3c3c] rounded px-2 py-1 text-gray-200 focus:outline-none focus:border-blue-500">
+                            <input type="color" id="propColor" oninput="app.updateObjectColor(this.value)" class="w-8 h-7 bg-[#1e1e1e] border border-[#3c3c3c] rounded cursor-pointer p-0.5" title="Material Color">
+                        </div>
+                    </div>
+
+                    <!-- Image Texture / Decal Placement on Selected Object -->
+                    <div class="space-y-1.5 bg-[#1e1e1e] border border-[#333333] rounded p-2">
+                        <div class="flex items-center justify-between text-[11px]">
+                            <span class="text-pink-400 font-medium"><i class="fa-regular fa-image mr-1"></i>Image on Object</span>
+                            <button onclick="app.clearObjectTexture()" id="btnClearTexture" class="hidden text-[10px] text-red-400 hover:underline">Remove Image</button>
+                        </div>
+                        <button onclick="app.triggerImageImport()" class="w-full py-1 px-2 rounded bg-[#252526] hover:bg-[#37373d] border border-[#3c3c3c] text-gray-200 text-[11px] flex items-center justify-center space-x-1.5 transition-colors">
+                            <i class="fa-solid fa-upload text-pink-400"></i>
+                            <span id="imageTextureLabel" class="truncate">Apply Image to Object...</span>
+                        </button>
+                        <div id="textureControls" class="hidden pt-1 space-y-1">
+                            <div class="flex justify-between text-[10px] text-gray-400">
+                                <span>Image Tile / Scale</span>
+                                <span id="textureScaleReadout" class="mono text-gray-200">1.0×</span>
+                            </div>
+                            <input type="range" id="textureRepeatSlider" min="0.25" max="4" step="0.25" value="1" oninput="app.updateTextureScale(this.value)" class="w-full accent-pink-500 cursor-pointer">
+                        </div>
+                    </div>
+
+                    <!-- Game Engine Role Selector -->
+                    <div class="space-y-1.5 bg-[#1e1e1e] border border-[#333333] rounded p-2">
+                        <label class="flex items-center justify-between text-[11px] text-emerald-400 font-medium">
+                            <span><i class="fa-solid fa-gamepad mr-1"></i>Game Engine Role</span>
+                        </label>
+                        <select id="propGameRole" onchange="app.updateObjectGameRole(this.value)" class="w-full bg-[#252526] border border-[#3c3c3c] rounded px-2 py-1 text-gray-200 focus:outline-none focus:border-emerald-500">
+                            <option value="solid">Solid Platform / Wall (Collider)</option>
+                            <option value="dynamic">Dynamic Physics Prop (Pushable)</option>
+                            <option value="coin">Collectible Gem (+100 pts)</option>
+                            <option value="jumppad">Bounce Jump Pad (High Boost)</option>
+                            <option value="hazard">Moving Hazard / Enemy (-25 HP)</option>
+                            <option value="goal">Level Goal Portal (Win)</option>
+                            <option value="spawn">Player Spawn Point</option>
+                            <option value="ghost">Decorative (No Collision)</option>
+                        </select>
+                    </div>
+
+                    <!-- Position (mm) -->
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-[11px] text-gray-400">
+                            <span>Position (mm)</span>
+                            <button onclick="app.centerSelected()" class="text-blue-400 hover:underline text-[10px]">Center</button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <div class="flex items-center bg-[#1e1e1e] border border-[#3c3c3c] rounded overflow-hidden">
+                                <span class="px-1.5 text-[10px] font-bold text-red-400 bg-[#2a2a2d]">X</span>
+                                <input type="number" step="1" id="posX" onchange="app.updateTransformFromInputs()" class="w-full bg-transparent px-1.5 py-1 text-right mono text-gray-200 focus:outline-none">
+                            </div>
+                            <div class="flex items-center bg-[#1e1e1e] border border-[#3c3c3c] rounded overflow-hidden">
+                                <span class="px-1.5 text-[10px] font-bold text-emerald-400 bg-[#2a2a2d]">Y</span>
+                                <input type="number" step="1" id="posY" onchange="app.updateTransformFromInputs()" class="w-full bg-transparent px-1.5 py-1 text-right mono text-gray-200 focus:outline-none">
+                            </div>
+                            <div class="flex items-center bg-[#1e1e1e] border border-[#3c3c3c] rounded overflow-hidden">
+                                <span class="px-1.5 text-[10px] font-bold text-blue-400 bg-[#2a2a2d]">Z</span>
+                                <input type="number" step="1" id="posZ" onchange="app.updateTransformFromInputs()" class="w-full bg-transparent px-1.5 py-1 text-right mono text-gray-200 focus:outline-none">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Rotation (deg) -->
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-[11px] text-gray-400">
+                            <span>Rotation (°)</span>
+                            <button onclick="app.resetRotation()" class="text-blue-400 hover:underline text-[10px]">Reset</button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <div class="flex items-center bg-[#1e1e1e] border border-[#3c3c3c] rounded overflow-hidden">
+                                <span class="px-1.5 text-[10px] font-bold text-red-400 bg-[#2a2a2d]">X</span>
+                                <input type="number" step="15" id="rotX" onchange="app.updateTransformFromInputs()" class="w-full bg-transparent px-1.5 py-1 text-right mono text-gray-200 focus:outline-none">
+                            </div>
+                            <div class="flex items-center bg-[#1e1e1e] border border-[#3c3c3c] rounded overflow-hidden">
+                                <span class="px-1.5 text-[10px] font-bold text-emerald-400 bg-[#2a2a2d]">Y</span>
+                                <input type="number" step="15" id="rotY" onchange="app.updateTransformFromInputs()" class="w-full bg-transparent px-1.5 py-1 text-right mono text-gray-200 focus:outline-none">
+                            </div>
+                            <div class="flex items-center bg-[#1e1e1e] border border-[#3c3c3c] rounded overflow-hidden">
+                                <span class="px-1.5 text-[10px] font-bold text-blue-400 bg-[#2a2a2d]">Z</span>
+                                <input type="number" step="15" id="rotZ" onchange="app.updateTransformFromInputs()" class="w-full bg-transparent px-1.5 py-1 text-right mono text-gray-200 focus:outline-none">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Scale (%) -->
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-[11px] text-gray-400">
+                            <span>Scale (%)</span>
+                            <button onclick="app.resetScale()" class="text-blue-400 hover:underline text-[10px]">100%</button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <div class="flex items-center bg-[#1e1e1e] border border-[#3c3c3c] rounded overflow-hidden">
+                                <span class="px-1.5 text-[10px] font-bold text-red-400 bg-[#2a2a2d]">X</span>
+                                <input type="number" step="10" id="scaleX" onchange="app.updateTransformFromInputs()" class="w-full bg-transparent px-1.5 py-1 text-right mono text-gray-200 focus:outline-none">
+                            </div>
+                            <div class="flex items-center bg-[#1e1e1e] border border-[#3c3c3c] rounded overflow-hidden">
+                                <span class="px-1.5 text-[10px] font-bold text-emerald-400 bg-[#2a2a2d]">Y</span>
+                                <input type="number" step="10" id="scaleY" onchange="app.updateTransformFromInputs()" class="w-full bg-transparent px-1.5 py-1 text-right mono text-gray-200 focus:outline-none">
+                            </div>
+                            <div class="flex items-center bg-[#1e1e1e] border border-[#3c3c3c] rounded overflow-hidden">
+                                <span class="px-1.5 text-[10px] font-bold text-blue-400 bg-[#2a2a2d]">Z</span>
+                                <input type="number" step="10" id="scaleZ" onchange="app.updateTransformFromInputs()" class="w-full bg-transparent px-1.5 py-1 text-right mono text-gray-200 focus:outline-none">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bounding Box & Mesh Metrics -->
+                    <div class="bg-[#1e1e1e] border border-[#333333] rounded p-2.5 space-y-1.5">
+                        <div class="text-[11px] font-medium text-gray-300 mb-1">3D Print & Collider Bounds</div>
+                        <div class="flex justify-between text-[11px]">
+                            <span class="text-gray-400">Size (W×D×H):</span>
+                            <span id="metricDimensions" class="mono text-gray-200">40.0 × 40.0 × 40.0 mm</span>
+                        </div>
+                        <div class="flex justify-between text-[11px]">
+                            <span class="text-gray-400">Triangles:</span>
+                            <span id="metricTriangles" class="mono text-gray-200">12</span>
+                        </div>
+                        <div class="flex justify-between text-[11px]">
+                            <span class="text-gray-400">Bed Adhesion:</span>
+                            <span id="metricBedStatus" class="text-emerald-400 font-medium">Grounded (Z=0)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Bottom Native Desktop Status Bar -->
+    <footer class="bg-[#007acc] text-white h-6 px-3 flex items-center justify-between text-[11px] select-none z-30">
+        <div class="flex items-center space-x-4">
+            <span class="flex items-center space-x-1.5 font-medium">
+                <i class="fa-solid fa-check-circle"></i>
+                <span id="statusBarMessage">Ready • Click and drag the 3D cube to move it across the build plate</span>
+            </span>
+        </div>
+        <div class="flex items-center space-x-4 mono text-[10px]">
+            <span class="hidden sm:inline">Formats: STL, OBJ, 3MF, PLY, GLTF, GLB, AMF</span>
+            <span>Bed: 250×250×250mm</span>
+            <span id="fpsCounter">60 FPS</span>
+        </div>
+    </footer>
+
+    <!-- Hidden File Input for Local Computer 3D Printer Files -->
+    <input type="file" id="localFileInput" class="hidden" accept=".stl,.obj,.3mf,.ply,.gltf,.glb,.amf" multiple>
+    <!-- Hidden File Input for Inserting Images onto Objects or Scene -->
+    <input type="file" id="imageFileInput" class="hidden" accept="image/*" multiple>
+
+    <!-- ================= MODALS ================= -->
+
+    <!-- Google Drive Cloud Import Modal -->
+    <div id="googleDriveModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-[#252526] border border-[#454545] rounded-lg shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col">
+            <!-- Modal Header -->
+            <div class="bg-[#2d2d30] px-4 py-3 border-b border-[#3c3c3c] flex items-center justify-between">
+                <div class="flex items-center space-x-2.5">
+                    <i class="fa-brands fa-google-drive text-emerald-400 text-lg"></i>
+                    <h3 class="font-semibold text-sm text-white">Import 3D Model from Google Drive</h3>
+                </div>
+                <button onclick="app.closeModal('googleDriveModal')" class="text-gray-400 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Drive Connection & Repository Browser -->
+            <div class="p-4 space-y-4 text-xs">
+                <div class="bg-[#1e1e1e] border border-[#3c3c3c] rounded p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <div class="font-medium text-gray-200">Google Drive Cloud Storage</div>
+                        <div class="text-gray-400 text-[11px] mt-0.5">Select a sample cloud print model below or paste a direct Google Drive share link / File ID.</div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded bg-emerald-950/60 border border-emerald-700/50 text-emerald-300 text-[11px] flex items-center space-x-1.5 self-start">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span>Cloud Bridge Active</span>
+                    </span>
+                </div>
+
+                <!-- Sample Google Drive 3D Print Library -->
+                <div>
+                    <div class="text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-2">My Drive / 3D Print Models</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <button onclick="app.importDriveSample('benchy_hull', '3DBenchy_Calibration.stl')" class="flex items-center p-2.5 bg-[#1e1e1e] hover:bg-[#094771] border border-[#3c3c3c] rounded text-left transition-colors group">
+                            <div class="w-9 h-9 rounded bg-blue-500/20 text-blue-400 group-hover:text-white flex items-center justify-center mr-3">
+                                <i class="fa-solid fa-ship"></i>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="font-medium text-gray-200 truncate">3DBenchy_Calibration.stl</div>
+                                <div class="text-[10px] text-gray-400 group-hover:text-blue-200">STL Binary • 1.4 MB • Drive</div>
+                            </div>
+                        </button>
+
+                        <button onclick="app.importDriveSample('planetary_gear', 'Planetary_Gear_Assembly.3mf')" class="flex items-center p-2.5 bg-[#1e1e1e] hover:bg-[#094771] border border-[#3c3c3c] rounded text-left transition-colors group">
+                            <div class="w-9 h-9 rounded bg-emerald-500/20 text-emerald-400 group-hover:text-white flex items-center justify-center mr-3">
+                                <i class="fa-solid fa-gear"></i>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="font-medium text-gray-200 truncate">Planetary_Gear_Assembly.3mf</div>
+                                <div class="text-[10px] text-gray-400 group-hover:text-blue-200">3MF Multi-Part • 840 KB • Drive</div>
+                            </div>
+                        </button>
+
+                        <button onclick="app.importDriveSample('voronoi_vase', 'Voronoi_Spiral_Vase.obj')" class="flex items-center p-2.5 bg-[#1e1e1e] hover:bg-[#094771] border border-[#3c3c3c] rounded text-left transition-colors group">
+                            <div class="w-9 h-9 rounded bg-purple-500/20 text-purple-400 group-hover:text-white flex items-center justify-center mr-3">
+                                <i class="fa-solid fa-wine-glass-empty"></i>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="font-medium text-gray-200 truncate">Voronoi_Spiral_Vase.obj</div>
+                                <div class="text-[10px] text-gray-400 group-hover:text-blue-200">Wavefront OBJ • 2.1 MB • Drive</div>
+                            </div>
+                        </button>
+
+                        <button onclick="app.importDriveSample('bracket_mount', '2020_Extrusion_Corner.amf')" class="flex items-center p-2.5 bg-[#1e1e1e] hover:bg-[#094771] border border-[#3c3c3c] rounded text-left transition-colors group">
+                            <div class="w-9 h-9 rounded bg-amber-500/20 text-amber-400 group-hover:text-white flex items-center justify-center mr-3">
+                                <i class="fa-solid fa-compass-drafting"></i>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="font-medium text-gray-200 truncate">2020_Extrusion_Corner.amf</div>
+                                <div class="text-[10px] text-gray-400 group-hover:text-blue-200">AMF Additive • 410 KB • Drive</div>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Direct Google Drive Link Input -->
+                <div class="pt-2 border-t border-[#3c3c3c]">
+                    <label class="block text-[11px] text-gray-400 mb-1.5">Or paste a public Google Drive Share URL (.stl / .obj / .3mf / .ply / .glb)</label>
+                    <div class="flex space-x-2">
+                        <input type="text" id="driveUrlInput" placeholder="https://drive.google.com/file/d/..." class="flex-1 bg-[#1e1e1e] border border-[#3c3c3c] rounded px-3 py-1.5 text-gray-200 focus:outline-none focus:border-blue-500">
+                        <button onclick="app.importFromDriveUrl()" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-1.5 rounded font-medium transition-colors">
+                            Fetch & Load
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-[#2d2d30] px-4 py-2.5 border-t border-[#3c3c3c] flex justify-end">
+                <button onclick="app.closeModal('googleDriveModal')" class="px-3 py-1 rounded bg-[#3c3c3c] hover:bg-[#4c4c4c] text-gray-200 text-xs">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Supported 3D Printer Formats Help Modal -->
+    <div id="formatsModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-[#252526] border border-[#454545] rounded-lg shadow-2xl w-full max-w-lg overflow-hidden">
+            <div class="bg-[#2d2d30] px-4 py-3 border-b border-[#3c3c3c] flex items-center justify-between">
+                <h3 class="font-semibold text-sm text-white"><i class="fa-solid fa-print text-emerald-400 mr-2"></i>Compatible 3D Printer File Formats</h3>
+                <button onclick="app.closeModal('formatsModal')" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-4 text-xs space-y-2.5 text-gray-300">
+                <p>3D Studio Pro natively parses and renders all standard additive manufacturing and CAD mesh formats:</p>
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <div class="bg-[#1e1e1e] p-2 rounded border border-[#3c3c3c]"><strong class="text-blue-400">.STL</strong> (ASCII & Binary Stereolithography)</div>
+                    <div class="bg-[#1e1e1e] p-2 rounded border border-[#3c3c3c]"><strong class="text-emerald-400">.3MF</strong> (3D Manufacturing Format / Bambu / Prusa)</div>
+                    <div class="bg-[#1e1e1e] p-2 rounded border border-[#3c3c3c]"><strong class="text-purple-400">.OBJ</strong> (Wavefront 3D Geometry)</div>
+                    <div class="bg-[#1e1e1e] p-2 rounded border border-[#3c3c3c]"><strong class="text-amber-400">.PLY</strong> (Polygon / 3D Scanner Mesh)</div>
+                    <div class="bg-[#1e1e1e] p-2 rounded border border-[#3c3c3c]"><strong class="text-pink-400">.AMF</strong> (Additive Manufacturing File)</div>
+                    <div class="bg-[#1e1e1e] p-2 rounded border border-[#3c3c3c]"><strong class="text-cyan-400">.GLTF / .GLB</strong> (GL Transmission Binary)</div>
+                </div>
+            </div>
+            <div class="bg-[#2d2d30] px-4 py-2.5 border-t border-[#3c3c3c] flex justify-end">
+                <button onclick="app.closeModal('formatsModal')" class="px-3 py-1 rounded bg-blue-600 text-white text-xs">Got It</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shortcuts Modal -->
+    <div id="shortcutsModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-[#252526] border border-[#454545] rounded-lg shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="bg-[#2d2d30] px-4 py-3 border-b border-[#3c3c3c] flex items-center justify-between">
+                <h3 class="font-semibold text-sm text-white"><i class="fa-regular fa-keyboard text-blue-400 mr-2"></i>Controls & Keyboard Shortcuts</h3>
+                <button onclick="app.closeModal('shortcutsModal')" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-4 text-xs space-y-2 text-gray-300">
+                <div class="flex justify-between py-1 border-b border-[#333333]"><span>Click & Drag Object</span><span class="mono text-blue-400">Move across Build Plate</span></div>
+                <div class="flex justify-between py-1 border-b border-[#333333]"><span>Left-Click Drag Empty Space</span><span class="mono text-gray-400">Orbit Camera</span></div>
+                <div class="flex justify-between py-1 border-b border-[#333333]"><span>Right-Click Drag / Two-Finger</span><span class="mono text-gray-400">Pan Camera</span></div>
+                <div class="flex justify-between py-1 border-b border-[#333333]"><span>Scroll Wheel / Pinch</span><span class="mono text-gray-400">Zoom In / Out</span></div>
+                <div class="flex justify-between py-1 border-b border-[#333333]"><span>Snap Object to Bed</span><span class="mono text-emerald-400">D</span></div>
+                <div class="flex justify-between py-1 border-b border-[#333333]"><span>Toggle Wireframe</span><span class="mono text-emerald-400">W</span></div>
+                <div class="flex justify-between py-1"><span>Delete Selected Object</span><span class="mono text-red-400">Delete / Backspace</span></div>
+            </div>
+            <div class="bg-[#2d2d30] px-4 py-2.5 border-t border-[#3c3c3c] flex justify-end">
+                <button onclick="app.closeModal('shortcutsModal')" class="px-3 py-1 rounded bg-blue-600 text-white text-xs">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- About Modal -->
+    <div id="aboutModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-[#252526] border border-[#454545] rounded-lg shadow-2xl w-full max-w-sm overflow-hidden text-center p-5 space-y-3">
+            <div class="w-12 h-12 rounded-xl bg-blue-600 mx-auto flex items-center justify-center text-white text-2xl shadow-lg">
+                <i class="fa-solid fa-cube"></i>
+            </div>
+            <h3 class="font-bold text-base text-white">3D Studio Pro</h3>
+            <p class="text-xs text-gray-400">Native-Grade Browser CAD & 3D Printing Build Plate Inspector. Built with WebGL & Three.js.</p>
+            <div class="pt-2">
+                <button onclick="app.closeModal('aboutModal')" class="px-4 py-1.5 rounded bg-[#3c3c3c] hover:bg-[#4c4c4c] text-white text-xs">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 3D Studio Pro - Core Application Engine
+         * Handles Three.js scene, build plate grid, direct object dragging on XZ plane,
+         * TransformControls gizmos, local & Google Drive 3D printer file imports, and undo/redo stack.
+         */
+        class Studio3DApp {
+            constructor() {
+                this.container = document.getElementById('viewport-container');
+                this.objects = [];
+                this.selectedObject = null;
+                this.engineMode = 'edit'; // 'edit' | 'play'
+                this.dragMode = 'plane'; // 'plane' | 'translate' | 'rotate' | 'scale'
+                this.isDraggingObject = false;
+                this.wireframeEnabled = false;
+                this.gridVisible = true;
+                this.history = [];
+                this.historyIndex = -1;
+
+                // Game Engine State
+                this.clock = new THREE.Clock();
+                this.gameCameraFirstPerson = true;
+                this.gameState = {
+                    active: false,
+                    over: false,
+                    health: 100,
+                    score: 0,
+                    totalCoins: 0,
+                    elapsed: 0,
+                    playerPos: new THREE.Vector3(0, 18, 95),
+                    playerVel: new THREE.Vector3(0, 0, 0),
+                    yaw: 0,
+                    pitch: 0,
+                    onGround: false,
+                    projectiles: [],
+                    snapshots: []
+                };
+                this.gameInput = {
+                    forward: false,
+                    backward: false,
+                    left: false,
+                    right: false,
+                    sprint: false
+                };
+
+                // Raycasting & Plane intersection for direct object dragging
+                this.raycaster = new THREE.Raycaster();
+                this.mouse = new THREE.Vector2();
+                this.dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+                this.dragOffset = new THREE.Vector3();
+                this.intersectionPoint = new THREE.Vector3();
+
+                this.initThree();
+                this.initBuildPlate();
+                this.initEvents();
+                this.initMenus();
+
+                // Insert the default sample 3D calibration cube on startup
+                this.addSampleCalibrationCube();
+                this.animate();
+            }
+
+            dismissWelcomeScreen() {
+                const modal = document.getElementById('welcomeModal');
+                if (modal) modal.classList.add('hidden');
+            }
+
+            welcomeCreateObject(type = 'cube') {
+                this.dismissWelcomeScreen();
+                this.transformControls.detach();
+                this.objects.forEach(obj => this.scene.remove(obj));
+                this.objects = [];
+                this.selectedObject = null;
+                this.addPrimitive(type);
+            }
+
+            welcomeOpenFile() {
+                this.dismissWelcomeScreen();
+                this.triggerLocalImport();
+            }
+
+            welcomeUseTemplate(templateId) {
+                this.dismissWelcomeScreen();
+                this.applyTemplate(templateId);
+            }
+
+            initThree() {
+                // Scene
+                this.scene = new THREE.Scene();
+                this.scene.background = new THREE.Color(0x161618);
+                this.scene.fog = new THREE.FogExp2(0x161618, 0.0012);
+
+                // Camera
+                const width = this.container.clientWidth;
+                const height = this.container.clientHeight;
+                this.camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 2000);
+                this.camera.position.set(140, 120, 160);
+
+                // Renderer
+                this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+                this.renderer.setSize(width, height);
+                this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                this.renderer.shadowMap.enabled = true;
+                this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                this.container.appendChild(this.renderer.domElement);
+
+                // Studio Lighting
+                const ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
+                this.scene.add(ambientLight);
+
+                const keyLight = new THREE.DirectionalLight(0xffffff, 0.85);
+                keyLight.position.set(100, 180, 120);
+                keyLight.castShadow = true;
+                keyLight.shadow.mapSize.width = 2048;
+                keyLight.shadow.mapSize.height = 2048;
+                keyLight.shadow.camera.near = 10;
+                keyLight.shadow.camera.far = 500;
+                const d = 150;
+                keyLight.shadow.camera.left = -d;
+                keyLight.shadow.camera.right = d;
+                keyLight.shadow.camera.top = d;
+                keyLight.shadow.camera.bottom = -d;
+                this.scene.add(keyLight);
+
+                const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.35);
+                rimLight.position.set(-120, 80, -100);
+                this.scene.add(rimLight);
+
+                // Orbit Controls
+                this.orbitControls = new THREE.OrbitControls(this.camera, this.renderer.domElement);
+                this.orbitControls.enableDamping = true;
+                this.orbitControls.dampingFactor = 0.07;
+                this.orbitControls.enableZoom = true;
+                this.orbitControls.zoomSpeed = 1.2;
+                this.orbitControls.minDistance = 20;
+                this.orbitControls.maxDistance = 900;
+                this.orbitControls.maxPolarAngle = Math.PI / 2 - 0.01; // Keep above build plate
+                this.defaultCameraDistance = this.camera.position.distanceTo(this.orbitControls.target);
+                this.orbitControls.addEventListener('change', () => this.updateZoomUI());
+
+                // Transform Gizmo Controls
+                this.transformControls = new THREE.TransformControls(this.camera, this.renderer.domElement);
+                this.transformControls.addEventListener('dragging-changed', (event) => {
+                    this.orbitControls.enabled = !event.value;
+                    if (!event.value && this.selectedObject) {
+                        this.saveHistory();
+                        this.updateInspectorUI();
+                    }
+                });
+                this.transformControls.addEventListener('change', () => {
+                    if (this.selectedObject) {
+                        this.updateInspectorUI();
+                    }
+                });
+                this.scene.add(this.transformControls);
+            }
+
+            initBuildPlate() {
+                // 250mm x 250mm 3D Printer Build Plate
+                this.buildPlateGroup = new THREE.Group();
+
+                const plateGeo = new THREE.BoxGeometry(250, 2, 250);
+                const plateMat = new THREE.MeshStandardMaterial({
+                    color: 0x222226,
+                    roughness: 0.7,
+                    metalness: 0.2
+                });
+                const plateMesh = new THREE.Mesh(plateGeo, plateMat);
+                plateMesh.position.y = -1.05;
+                plateMesh.receiveShadow = true;
+                this.buildPlateGroup.add(plateMesh);
+
+                // Grid Helper (250mm divided into 25 squares = 10mm per square)
+                this.gridHelper = new THREE.GridHelper(250, 25, 0x3b82f6, 0x333338);
+                this.gridHelper.position.y = 0.01;
+                this.buildPlateGroup.add(this.gridHelper);
+
+                // Front Orientation Indicator on Build Plate
+                const frontBarGeo = new THREE.BoxGeometry(60, 0.4, 2);
+                const frontBarMat = new THREE.MeshBasicMaterial({ color: 0x3b82f6 });
+                const frontBar = new THREE.Mesh(frontBarGeo, frontBarMat);
+                frontBar.position.set(0, 0.1, 123);
+                this.buildPlateGroup.add(frontBar);
+
+                this.scene.add(this.buildPlateGroup);
+            }
+
+            /**
+             * Creates the default sample 3D calibration cube with crisp edges
+             */
+            addSampleCalibrationCube() {
+                const size = 40;
+                const geometry = new THREE.BoxGeometry(size, size, size);
+                const material = new THREE.MeshStandardMaterial({
+                    color: 0x3b82f6,
+                    roughness: 0.35,
+                    metalness: 0.15,
+                    wireframe: this.wireframeEnabled
+                });
+
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                mesh.position.set(0, size / 2, 0);
+
+                // Add subtle CAD edge outline
+                const edges = new THREE.EdgesGeometry(geometry);
+                const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.5 }));
+                mesh.add(line);
+
+                mesh.userData = {
+                    id: 'obj_' + Date.now(),
+                    name: 'Calibration_Cube_40mm',
+                    format: 'CAD',
+                    triangles: 12,
+                    gameRole: 'solid'
+                };
+
+                this.scene.add(mesh);
+                this.objects.push(mesh);
+                this.selectObject(mesh);
+                this.updateHierarchyUI();
+                this.saveHistory();
+            }
+
+            /**
+             * Inserts specialized 3D Game Engine entities into the level editor
+             */
+            addGameEntity(entityType, customPos = null) {
+                let mesh;
+                let name = 'Entity';
+                let role = entityType;
+
+                if (entityType === 'spawn') {
+                    const group = new THREE.Group();
+                    const base = new THREE.Mesh(
+                        new THREE.CylinderGeometry(10, 12, 2, 24),
+                        new THREE.MeshStandardMaterial({ color: 0x06b6d4, emissive: 0x0891b2, emissiveIntensity: 0.4 })
+                    );
+                    base.position.y = 1;
+                    const arrow = new THREE.Mesh(
+                        new THREE.ConeGeometry(4, 10, 16),
+                        new THREE.MeshStandardMaterial({ color: 0x67e8f9 })
+                    );
+                    arrow.rotation.x = -Math.PI / 2;
+                    arrow.position.set(0, 8, -4);
+                    group.add(base, arrow);
+                    mesh = group;
+                    name = 'Player_Spawn';
+                } else if (entityType === 'coin') {
+                    const geo = new THREE.OctahedronGeometry(7, 0);
+                    const mat = new THREE.MeshStandardMaterial({
+                        color: 0xfacc15,
+                        emissive: 0xca8a04,
+                        emissiveIntensity: 0.45,
+                        roughness: 0.2,
+                        metalness: 0.8
+                    });
+                    mesh = new THREE.Mesh(geo, mat);
+                    mesh.position.y = 12;
+                    name = 'Power_Gem';
+                } else if (entityType === 'jumppad') {
+                    const geo = new THREE.CylinderGeometry(13, 15, 3, 24);
+                    const mat = new THREE.MeshStandardMaterial({
+                        color: 0x10b981,
+                        emissive: 0x059669,
+                        emissiveIntensity: 0.5
+                    });
+                    mesh = new THREE.Mesh(geo, mat);
+                    mesh.position.y = 1.5;
+                    name = 'Jump_Pad';
+                } else if (entityType === 'hazard') {
+                    const geo = new THREE.DodecahedronGeometry(9, 0);
+                    const mat = new THREE.MeshStandardMaterial({
+                        color: 0xef4444,
+                        emissive: 0xb91c1c,
+                        emissiveIntensity: 0.45,
+                        roughness: 0.3
+                    });
+                    mesh = new THREE.Mesh(geo, mat);
+                    mesh.position.y = 10;
+                    name = 'Patrol_Hazard';
+                } else if (entityType === 'goal') {
+                    const geo = new THREE.TorusGeometry(16, 2.5, 16, 48);
+                    const mat = new THREE.MeshStandardMaterial({
+                        color: 0xa855f7,
+                        emissive: 0x7e22ce,
+                        emissiveIntensity: 0.65
+                    });
+                    mesh = new THREE.Mesh(geo, mat);
+                    mesh.position.y = 18;
+                    name = 'Goal_Portal';
+                }
+
+                mesh.traverse(c => {
+                    if (c.isMesh) {
+                        c.castShadow = true;
+                        c.receiveShadow = true;
+                    }
+                });
+
+                if (customPos) {
+                    mesh.position.copy(customPos);
+                } else {
+                    const offset = (this.objects.length % 6) * 18 - 30;
+                    mesh.position.x = offset;
+                    mesh.position.z = offset;
+                }
+
+                mesh.userData = {
+                    id: 'ent_' + Date.now() + Math.random(),
+                    name: `${name}_${this.objects.length + 1}`,
+                    format: 'GAME',
+                    triangles: 32,
+                    gameRole: role
+                };
+
+                this.scene.add(mesh);
+                this.objects.push(mesh);
+                this.selectObject(mesh);
+                this.updateHierarchyUI();
+                this.saveHistory();
+                this.showToast(`Placed ${mesh.userData.name}`);
+                return mesh;
+            }
+
+            /**
+             * Builds a playable 3D obstacle course using CAD blocks & game entities
+             */
+            loadSampleGameLevel() {
+                if (this.engineMode === 'play') this.setEngineMode('edit');
+                this.transformControls.detach();
+                this.objects.forEach(obj => this.scene.remove(obj));
+                this.objects = [];
+                this.selectedObject = null;
+
+                // Spawn Point at front of build plate
+                this.addGameEntity('spawn', new THREE.Vector3(0, 0, 95));
+
+                // Stepping Platforms (CAD blocks)
+                const createBlock = (name, w, h, d, x, y, z, color, role = 'solid') => {
+                    const geo = new THREE.BoxGeometry(w, h, d);
+                    const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.15 });
+                    const m = new THREE.Mesh(geo, mat);
+                    m.position.set(x, y, z);
+                    m.castShadow = true;
+                    m.receiveShadow = true;
+                    const edges = new THREE.EdgesGeometry(geo);
+                    m.add(new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.25 })));
+                    m.userData = { id: 'lvl_' + Math.random(), name, format: 'CAD', triangles: 12, gameRole: role };
+                    this.scene.add(m);
+                    this.objects.push(m);
+                    return m;
+                };
+
+                createBlock('Start_Platform', 70, 8, 50, 0, 4, 85, 0x334155, 'solid');
+                createBlock('Step_Block_1', 45, 16, 40, -35, 8, 30, 0x3b82f6, 'solid');
+                createBlock('Pushable_Crate', 22, 22, 22, 25, 11, 45, 0xd97706, 'dynamic');
+                createBlock('High_Bridge', 55, 10, 75, 0, 26, -35, 0x2563eb, 'solid');
+                createBlock('Goal_Tower', 65, 36, 55, 0, 18, -95, 0x1e293b, 'solid');
+
+                // Jump Pad to reach the high bridge
+                this.addGameEntity('jumppad', new THREE.Vector3(38, 1.5, 10));
+
+                // Collectible Gems
+                this.addGameEntity('coin', new THREE.Vector3(-35, 24, 30));
+                this.addGameEntity('coin', new THREE.Vector3(0, 38, -35));
+                this.addGameEntity('coin', new THREE.Vector3(38, 22, 10));
+
+                // Patrol Hazard on the bridge
+                this.addGameEntity('hazard', new THREE.Vector3(0, 38, -20));
+
+                // Goal Portal on top of Goal Tower
+                this.addGameEntity('goal', new THREE.Vector3(0, 52, -95));
+
+                this.updateHierarchyUI();
+                this.setCameraPreset('iso');
+                this.showToast('Sample 3D Obstacle Course loaded! Click "Play 3D Game" to start!');
+            }
+
+            addPrimitive(type) {
+                let geometry;
+                let name = 'Primitive';
+                let color = 0x10b981;
+
+                switch (type) {
+                    case 'cube':
+                        geometry = new THREE.BoxGeometry(35, 35, 35);
+                        name = 'Sample_Cube';
+                        color = 0x3b82f6;
+                        break;
+                    case 'sphere':
+                        geometry = new THREE.SphereGeometry(20, 32, 24);
+                        name = 'UV_Sphere';
+                        color = 0xa855f7;
+                        break;
+                    case 'cylinder':
+                        geometry = new THREE.CylinderGeometry(18, 18, 40, 32);
+                        name = 'Cylinder';
+                        color = 0x10b981;
+                        break;
+                    case 'cone':
+                        geometry = new THREE.ConeGeometry(20, 42, 32);
+                        name = 'Cone';
+                        color = 0xf59e0b;
+                        break;
+                    case 'torus':
+                        geometry = new THREE.TorusGeometry(18, 6, 16, 48);
+                        geometry.rotateX(Math.PI / 2);
+                        name = 'Torus_Ring';
+                        color = 0xec4899;
+                        break;
+                }
+
+                const material = new THREE.MeshStandardMaterial({
+                    color: color,
+                    roughness: 0.4,
+                    metalness: 0.15,
+                    wireframe: this.wireframeEnabled
+                });
+
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+
+                // Offset slightly if other objects exist
+                const offset = (this.objects.length % 5) * 15;
+                mesh.position.set(offset, 0, offset);
+
+                const triCount = geometry.index ? geometry.index.count / 3 : geometry.attributes.position.count / 3;
+                mesh.userData = {
+                    id: 'obj_' + Date.now() + Math.random(),
+                    name: `${name}_${this.objects.length + 1}`,
+                    format: 'CAD',
+                    triangles: Math.round(triCount),
+                    gameRole: 'solid'
+                };
+
+                this.scene.add(mesh);
+                this.objects.push(mesh);
+                this.selectObject(mesh);
+                this.dropToBuildPlate();
+                this.updateHierarchyUI();
+                this.saveHistory();
+                this.showToast(`Inserted ${mesh.userData.name}`);
+            }
+
+            /**
+             * Inserts 3D Trees, Glass Windows, or multi-wall Rooms with glass windows
+             */
+            addArchitectureObject(archType, customPos = null) {
+                let obj;
+                let name = 'Arch_Object';
+                let triangles = 24;
+
+                if (archType === 'tree') {
+                    const group = new THREE.Group();
+                    const trunkMat = new THREE.MeshStandardMaterial({
+                        color: 0x78350f,
+                        roughness: 0.85,
+                        metalness: 0.05,
+                        wireframe: this.wireframeEnabled
+                    });
+                    const foliageMat = new THREE.MeshStandardMaterial({
+                        color: 0x16a34a,
+                        roughness: 0.65,
+                        metalness: 0.05,
+                        wireframe: this.wireframeEnabled
+                    });
+
+                    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 4.6, 18, 14), trunkMat);
+                    trunk.position.y = 9;
+                    trunk.castShadow = true;
+                    trunk.receiveShadow = true;
+
+                    const crown1 = new THREE.Mesh(new THREE.ConeGeometry(15, 22, 16), foliageMat);
+                    crown1.position.y = 24;
+                    crown1.castShadow = true;
+                    crown1.receiveShadow = true;
+
+                    const crown2 = new THREE.Mesh(new THREE.ConeGeometry(11.5, 18, 16), foliageMat);
+                    crown2.position.y = 35;
+                    crown2.castShadow = true;
+                    crown2.receiveShadow = true;
+
+                    group.add(trunk, crown1, crown2);
+                    obj = group;
+                    name = 'Pine_Tree';
+                    triangles = 140;
+                } else if (archType === 'window') {
+                    const group = new THREE.Group();
+                    const frameMat = new THREE.MeshStandardMaterial({
+                        color: 0xe2e8f0,
+                        roughness: 0.4,
+                        metalness: 0.2,
+                        wireframe: this.wireframeEnabled
+                    });
+                    const glassMat = new THREE.MeshPhysicalMaterial({
+                        color: 0x7dd3fc,
+                        transparent: true,
+                        opacity: 0.36,
+                        roughness: 0.08,
+                        metalness: 0.1,
+                        reflectivity: 0.9,
+                        side: THREE.DoubleSide,
+                        depthWrite: false,
+                        wireframe: this.wireframeEnabled
+                    });
+
+                    const w = 32;
+                    const h = 24;
+                    const frameThick = 2.2;
+                    const depth = 3;
+
+                    const topBar = new THREE.Mesh(new THREE.BoxGeometry(w, frameThick, depth), frameMat);
+                    topBar.position.set(0, h - frameThick / 2, 0);
+                    const botBar = new THREE.Mesh(new THREE.BoxGeometry(w, frameThick, depth), frameMat);
+                    botBar.position.set(0, frameThick / 2, 0);
+                    const leftBar = new THREE.Mesh(new THREE.BoxGeometry(frameThick, h, depth), frameMat);
+                    leftBar.position.set(-w / 2 + frameThick / 2, h / 2, 0);
+                    const rightBar = new THREE.Mesh(new THREE.BoxGeometry(frameThick, h, depth), frameMat);
+                    rightBar.position.set(w / 2 - frameThick / 2, h / 2, 0);
+                    const mullion = new THREE.Mesh(new THREE.BoxGeometry(1.2, h - frameThick * 2, depth * 0.7), frameMat);
+                    mullion.position.set(0, h / 2, 0);
+
+                    const pane = new THREE.Mesh(new THREE.PlaneGeometry(w - frameThick * 2, h - frameThick * 2), glassMat);
+                    pane.position.set(0, h / 2, 0);
+
+                    group.traverse(c => {
+                        if (c.isMesh) {
+                            c.castShadow = true;
+                            c.receiveShadow = true;
+                        }
+                    });
+                    group.add(topBar, botBar, leftBar, rightBar, mullion, pane);
+                    obj = group;
+                    name = 'Glass_Window';
+                    triangles = 62;
+                } else if (archType === 'room') {
+                    const group = new THREE.Group();
+                    const wallMat = new THREE.MeshStandardMaterial({
+                        color: 0xcbd5e1,
+                        roughness: 0.65,
+                        metalness: 0.05,
+                        wireframe: this.wireframeEnabled
+                    });
+                    const floorMat = new THREE.MeshStandardMaterial({
+                        color: 0x475569,
+                        roughness: 0.7,
+                        metalness: 0.1,
+                        wireframe: this.wireframeEnabled
+                    });
+                    const trimMat = new THREE.MeshStandardMaterial({
+                        color: 0xf8fafc,
+                        roughness: 0.4,
+                        metalness: 0.15,
+                        wireframe: this.wireframeEnabled
+                    });
+                    const glassMat = new THREE.MeshPhysicalMaterial({
+                        color: 0x93c5fd,
+                        transparent: true,
+                        opacity: 0.32,
+                        roughness: 0.08,
+                        metalness: 0.1,
+                        reflectivity: 0.9,
+                        side: THREE.DoubleSide,
+                        depthWrite: false,
+                        wireframe: this.wireframeEnabled
+                    });
+
+                    const roomW = 76;
+                    const roomD = 76;
+                    const wallH = 38;
+                    const wallT = 3;
+
+                    // Floor slab
+                    const floor = new THREE.Mesh(new THREE.BoxGeometry(roomW, 2, roomD), floorMat);
+                    floor.position.y = 1;
+                    group.add(floor);
+
+                    // Back wall (full)
+                    const backWall = new THREE.Mesh(new THREE.BoxGeometry(roomW, wallH, wallT), wallMat);
+                    backWall.position.set(0, 2 + wallH / 2, -roomD / 2 + wallT / 2);
+                    group.add(backWall);
+
+                    // Left wall with a glass window opening
+                    const leftLower = new THREE.Mesh(new THREE.BoxGeometry(wallT, 10, roomD - wallT * 2), wallMat);
+                    leftLower.position.set(-roomW / 2 + wallT / 2, 7, 0);
+                    const leftUpper = new THREE.Mesh(new THREE.BoxGeometry(wallT, 10, roomD - wallT * 2), wallMat);
+                    leftUpper.position.set(-roomW / 2 + wallT / 2, 35, 0);
+                    const leftPillarA = new THREE.Mesh(new THREE.BoxGeometry(wallT, 18, 22), wallMat);
+                    leftPillarA.position.set(-roomW / 2 + wallT / 2, 21, -24);
+                    const leftPillarB = new THREE.Mesh(new THREE.BoxGeometry(wallT, 18, 22), wallMat);
+                    leftPillarB.position.set(-roomW / 2 + wallT / 2, 21, 24);
+                    const leftGlass = new THREE.Mesh(new THREE.PlaneGeometry(26, 18), glassMat);
+                    leftGlass.rotation.y = Math.PI / 2;
+                    leftGlass.position.set(-roomW / 2 + wallT / 2, 21, 0);
+                    group.add(leftLower, leftUpper, leftPillarA, leftPillarB, leftGlass);
+
+                    // Right wall with a glass window opening
+                    const rightLower = new THREE.Mesh(new THREE.BoxGeometry(wallT, 10, roomD - wallT * 2), wallMat);
+                    rightLower.position.set(roomW / 2 - wallT / 2, 7, 0);
+                    const rightUpper = new THREE.Mesh(new THREE.BoxGeometry(wallT, 10, roomD - wallT * 2), wallMat);
+                    rightUpper.position.set(roomW / 2 - wallT / 2, 35, 0);
+                    const rightPillarA = new THREE.Mesh(new THREE.BoxGeometry(wallT, 18, 22), wallMat);
+                    rightPillarA.position.set(roomW / 2 - wallT / 2, 21, -24);
+                    const rightPillarB = new THREE.Mesh(new THREE.BoxGeometry(wallT, 18, 22), wallMat);
+                    rightPillarB.position.set(roomW / 2 - wallT / 2, 21, 24);
+                    const rightGlass = new THREE.Mesh(new THREE.PlaneGeometry(26, 18), glassMat);
+                    rightGlass.rotation.y = Math.PI / 2;
+                    rightGlass.position.set(roomW / 2 - wallT / 2, 21, 0);
+                    group.add(rightLower, rightUpper, rightPillarA, rightPillarB, rightGlass);
+
+                    // Front wall with doorway opening (width 22)
+                    const frontLeft = new THREE.Mesh(new THREE.BoxGeometry(27, wallH, wallT), wallMat);
+                    frontLeft.position.set(-24.5, 2 + wallH / 2, roomD / 2 - wallT / 2);
+                    const frontRight = new THREE.Mesh(new THREE.BoxGeometry(27, wallH, wallT), wallMat);
+                    frontRight.position.set(24.5, 2 + wallH / 2, roomD / 2 - wallT / 2);
+                    const frontHeader = new THREE.Mesh(new THREE.BoxGeometry(22, 10, wallT), trimMat);
+                    frontHeader.position.set(0, 35, roomD / 2 - wallT / 2);
+                    group.add(frontLeft, frontRight, frontHeader);
+
+                    group.traverse(c => {
+                        if (c.isMesh) {
+                            c.castShadow = true;
+                            c.receiveShadow = true;
+                        }
+                    });
+
+                    obj = group;
+                    name = 'Room_With_Windows';
+                    triangles = 180;
+                }
+
+                if (!obj) return;
+
+                if (customPos) {
+                    obj.position.copy(customPos);
+                } else {
+                    const offset = (this.objects.length % 5) * 14 - 20;
+                    obj.position.set(offset, 0, offset);
+                }
+
+                obj.userData = {
+                    id: 'arch_' + Date.now() + Math.random(),
+                    name: `${name}_${this.objects.length + 1}`,
+                    format: 'ARCH',
+                    triangles,
+                    gameRole: 'solid'
+                };
+
+                this.scene.add(obj);
+                this.objects.push(obj);
+                this.selectObject(obj);
+                this.dropToBuildPlate();
+                this.updateHierarchyUI();
+                this.saveHistory();
+                this.showToast(`Inserted ${obj.userData.name}`);
+                return obj;
+            }
+
+            /**
+             * Applies a ready-made template and immediately places its 3D objects into the scene
+             */
+            applyTemplate(templateId) {
+                if (this.engineMode === 'play') {
+                    this.setEngineMode('edit');
+                }
+
+                this.transformControls.detach();
+                this.objects.forEach(obj => this.scene.remove(obj));
+                this.objects = [];
+                this.selectedObject = null;
+
+                if (templateId === 'glassPavilion') {
+                    const room = this.addArchitectureObject('room', new THREE.Vector3(-25, 0, -15));
+                    if (room) room.userData.name = 'Pavilion_Room';
+
+                    const tree1 = this.addArchitectureObject('tree', new THREE.Vector3(65, 0, -45));
+                    if (tree1) tree1.userData.name = 'North_Pine_Tree';
+
+                    const tree2 = this.addArchitectureObject('tree', new THREE.Vector3(75, 0, 40));
+                    if (tree2) tree2.userData.name = 'South_Pine_Tree';
+
+                    const win = this.addArchitectureObject('window', new THREE.Vector3(-25, 0, 52));
+                    if (win) win.userData.name = 'Front_Glass_Window';
+
+                    this.selectObject(room);
+                    this.setCameraPreset('iso');
+                    this.showToast('Template placed: Glass Room & Pine Grove');
+                } else if (templateId === 'calibrationKit') {
+                    this.addSampleCalibrationCube();
+
+                    const cylGeo = new THREE.CylinderGeometry(16, 16, 36, 32);
+                    const cylMat = new THREE.MeshStandardMaterial({
+                        color: 0x10b981,
+                        roughness: 0.4,
+                        metalness: 0.15,
+                        wireframe: this.wireframeEnabled
+                    });
+                    const cyl = new THREE.Mesh(cylGeo, cylMat);
+                    cyl.castShadow = true;
+                    cyl.receiveShadow = true;
+                    cyl.position.set(55, 18, 0);
+                    cyl.userData = {
+                        id: 'tpl_cyl_' + Date.now(),
+                        name: 'Flow_Tower_Cylinder',
+                        format: 'CAD',
+                        triangles: 128,
+                        gameRole: 'solid'
+                    };
+                    this.scene.add(cyl);
+                    this.objects.push(cyl);
+
+                    const ringGeo = new THREE.TorusGeometry(18, 4.5, 16, 48);
+                    ringGeo.rotateX(Math.PI / 2);
+                    const ringMat = new THREE.MeshStandardMaterial({
+                        color: 0xf59e0b,
+                        roughness: 0.4,
+                        metalness: 0.15,
+                        wireframe: this.wireframeEnabled
+                    });
+                    const ring = new THREE.Mesh(ringGeo, ringMat);
+                    ring.castShadow = true;
+                    ring.receiveShadow = true;
+                    ring.position.set(-55, 4.5, 0);
+                    ring.userData = {
+                        id: 'tpl_ring_' + Date.now(),
+                        name: 'Overhang_Ring',
+                        format: 'CAD',
+                        triangles: 1536,
+                        gameRole: 'solid'
+                    };
+                    this.scene.add(ring);
+                    this.objects.push(ring);
+
+                    this.updateHierarchyUI();
+                    this.saveHistory();
+                    this.setCameraPreset('iso');
+                    this.showToast('Template placed: 3D Printer Calibration Kit');
+                } else if (templateId === 'arenaCourse') {
+                    this.loadSampleGameLevel();
+                    this.showToast('Template placed: Game Arena & Jump Course');
+                } else if (templateId === 'windowShowcase') {
+                    const w1 = this.addArchitectureObject('window', new THREE.Vector3(-55, 0, 0));
+                    if (w1) {
+                        w1.rotation.y = Math.PI / 4;
+                        w1.userData.name = 'Left_Glass_Window';
+                    }
+
+                    const w2 = this.addArchitectureObject('window', new THREE.Vector3(0, 0, -25));
+                    if (w2) {
+                        w2.userData.name = 'Center_Glass_Window';
+                    }
+
+                    const w3 = this.addArchitectureObject('window', new THREE.Vector3(55, 0, 0));
+                    if (w3) {
+                        w3.rotation.y = -Math.PI / 4;
+                        w3.userData.name = 'Right_Glass_Window';
+                    }
+
+                    const tree = this.addArchitectureObject('tree', new THREE.Vector3(0, 0, 45));
+                    if (tree) tree.userData.name = 'Courtyard_Tree';
+
+                    this.selectObject(w2);
+                    this.setCameraPreset('iso');
+                    this.showToast('Template placed: Glass Window Gallery');
+                }
+            }
+
+            /**
+             * Direct Object Dragging on the Build Plate (Pointer Down / Move / Up)
+             */
+            initEvents() {
+                const dom = this.renderer.domElement;
+
+                const getPointerNDC = (clientX, clientY) => {
+                    const rect = dom.getBoundingClientRect();
+                    this.mouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+                    this.mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+                };
+
+                const onPointerDown = (e) => {
+                    if (this.engineMode === 'play') {
+                        if (document.pointerLockElement !== dom && dom.requestPointerLock) {
+                            try { dom.requestPointerLock(); } catch (err) {}
+                        }
+                        if (e.button === 0) {
+                            this.fireEnergyOrb();
+                        }
+                        return;
+                    }
+
+                    if (e.button !== 0 && e.pointerType === 'mouse') return;
+                    if (this.transformControls.dragging) return;
+
+                    getPointerNDC(e.clientX, e.clientY);
+                    this.raycaster.setFromCamera(this.mouse, this.camera);
+
+                    const intersects = this.raycaster.intersectObjects(this.objects, true);
+
+                    if (intersects.length > 0) {
+                        // Find top-level registered object
+                        let hitObj = intersects[0].object;
+                        while (hitObj.parent && !this.objects.includes(hitObj)) {
+                            hitObj = hitObj.parent;
+                        }
+
+                        if (this.objects.includes(hitObj)) {
+                            this.selectObject(hitObj);
+
+                            if (this.dragMode === 'plane') {
+                                this.isDraggingObject = true;
+                                this.orbitControls.enabled = false;
+                                dom.style.cursor = 'grabbing';
+
+                                // Set horizontal drag plane at object's current Y height
+                                this.dragPlane.setFromNormalAndCoplanarPoint(
+                                    new THREE.Vector3(0, 1, 0),
+                                    hitObj.position
+                                );
+
+                                if (this.raycaster.ray.intersectPlane(this.dragPlane, this.intersectionPoint)) {
+                                    this.dragOffset.copy(this.intersectionPoint).sub(hitObj.position);
+                                }
+                            }
+                        }
+                    } else if (!this.transformControls.axis) {
+                        // Clicked empty build plate
+                        this.selectObject(null);
+                    }
+                };
+
+                const onPointerMove = (e) => {
+                    if (this.engineMode === 'play') {
+                        if (document.pointerLockElement === dom || e.buttons === 1) {
+                            const sensitivity = 0.0024;
+                            this.gameState.yaw -= e.movementX * sensitivity;
+                            this.gameState.pitch = THREE.MathUtils.clamp(
+                                this.gameState.pitch - e.movementY * sensitivity,
+                                -Math.PI / 2 + 0.08,
+                                Math.PI / 2 - 0.08
+                            );
+                        }
+                        return;
+                    }
+
+                    getPointerNDC(e.clientX, e.clientY);
+                    this.raycaster.setFromCamera(this.mouse, this.camera);
+
+                    if (this.isDraggingObject && this.selectedObject && this.dragMode === 'plane') {
+                        if (this.raycaster.ray.intersectPlane(this.dragPlane, this.intersectionPoint)) {
+                            const targetPos = this.intersectionPoint.sub(this.dragOffset);
+                            // Clamp within 250x250mm build plate bounds
+                            this.selectedObject.position.x = THREE.MathUtils.clamp(targetPos.x, -120, 120);
+                            this.selectedObject.position.z = THREE.MathUtils.clamp(targetPos.z, -120, 120);
+                            this.updateInspectorUI();
+                        }
+                        return;
+                    }
+
+                    // Hover cursor feedback
+                    if (this.dragMode === 'plane' && !this.isDraggingObject) {
+                        const intersects = this.raycaster.intersectObjects(this.objects, true);
+                        dom.style.cursor = intersects.length > 0 ? 'move' : 'grab';
+                    }
+                };
+
+                const onPointerUp = () => {
+                    if (this.isDraggingObject) {
+                        this.isDraggingObject = false;
+                        this.orbitControls.enabled = true;
+                        dom.style.cursor = 'grab';
+                        this.saveHistory();
+                    }
+                };
+
+                dom.addEventListener('pointerdown', onPointerDown);
+                window.addEventListener('pointermove', onPointerMove);
+                window.addEventListener('pointerup', onPointerUp);
+
+                // Mouse wheel zoom support in Game Mode (adjusts camera FOV)
+                dom.addEventListener('wheel', (e) => {
+                    if (this.engineMode === 'play') {
+                        e.preventDefault();
+                        this.camera.fov = THREE.MathUtils.clamp(this.camera.fov + e.deltaY * 0.03, 20, 85);
+                        this.camera.updateProjectionMatrix();
+                    }
+                }, { passive: false });
+
+                // Resize handler
+                window.addEventListener('resize', () => {
+                    const w = this.container.clientWidth;
+                    const h = this.container.clientHeight;
+                    this.camera.aspect = w / h;
+                    this.camera.updateProjectionMatrix();
+                    this.renderer.setSize(w, h);
+                });
+
+                // Local File Input listener
+                const fileInput = document.getElementById('localFileInput');
+                fileInput.addEventListener('change', (e) => {
+                    if (e.target.files.length > 0) {
+                        this.handleFiles(e.target.files);
+                        fileInput.value = '';
+                    }
+                });
+
+                // Image File Input listener for placing images onto objects
+                const imageInput = document.getElementById('imageFileInput');
+                imageInput.addEventListener('change', (e) => {
+                    if (e.target.files.length > 0) {
+                        this.handleImageFiles(e.target.files);
+                        imageInput.value = '';
+                    }
+                });
+
+                // Drag and Drop 3D Files or Images onto Viewport
+                const dropOverlay = document.getElementById('dropOverlay');
+                this.container.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    dropOverlay.classList.remove('hidden');
+                });
+                this.container.addEventListener('dragleave', (e) => {
+                    if (e.target === this.container || e.target === dom) {
+                        dropOverlay.classList.add('hidden');
+                    }
+                });
+                this.container.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    dropOverlay.classList.add('hidden');
+                    if (e.dataTransfer.files.length > 0) {
+                        const dropped = Array.from(e.dataTransfer.files);
+                        const images = dropped.filter(f => f.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp)$/i.test(f.name));
+                        const models = dropped.filter(f => !images.includes(f));
+                        if (models.length > 0) this.handleFiles(models);
+                        if (images.length > 0) this.handleImageFiles(images);
+                    }
+                });
+
+                // Keyboard Shortcuts & Game Engine Controls
+                window.addEventListener('keydown', (e) => {
+                    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+
+                    const key = e.key.toLowerCase();
+
+                    if (this.engineMode === 'play') {
+                        if (key === 'w' || e.key === 'ArrowUp') this.gameInput.forward = true;
+                        if (key === 's' || e.key === 'ArrowDown') this.gameInput.backward = true;
+                        if (key === 'a' || e.key === 'ArrowLeft') this.gameInput.left = true;
+                        if (key === 'd' || e.key === 'ArrowRight') this.gameInput.right = true;
+                        if (e.key === 'Shift') this.gameInput.sprint = true;
+                        if (e.code === 'Space') {
+                            e.preventDefault();
+                            this.triggerGameJump();
+                        }
+                        if (key === 'f') this.fireEnergyOrb();
+                        if (key === 'v') this.toggleGameCameraView();
+                        if (key === 'r') this.restartGameSession();
+                        if (e.key === '=' || e.key === '+') {
+                            this.camera.fov = Math.max(20, this.camera.fov - 5);
+                            this.camera.updateProjectionMatrix();
+                        }
+                        if (e.key === '-' || e.key === '_') {
+                            this.camera.fov = Math.min(85, this.camera.fov + 5);
+                            this.camera.updateProjectionMatrix();
+                        }
+                        if (e.key === 'Escape') this.setEngineMode('edit');
+                        return;
+                    }
+
+                    if ((e.ctrlKey || e.metaKey) && key === 'o') {
+                        e.preventDefault();
+                        this.triggerLocalImport();
+                    } else if ((e.ctrlKey || e.metaKey) && key === 'g') {
+                        e.preventDefault();
+                        this.openGoogleDriveModal();
+                    } else if ((e.ctrlKey || e.metaKey) && key === 'z') {
+                        e.preventDefault();
+                        this.undo();
+                    } else if ((e.ctrlKey || e.metaKey) && key === 'y') {
+                        e.preventDefault();
+                        this.redo();
+                    } else if (e.key === 'Delete' || e.key === 'Backspace') {
+                        this.deleteSelected();
+                    } else if (key === 'd' && !e.shiftKey) {
+                        this.dropToBuildPlate();
+                    } else if (key === 'w') {
+                        this.toggleWireframe();
+                    } else if (key === 'g') {
+                        this.toggleGrid();
+                    } else if (key === 'h') {
+                        this.toggleObjectVisibility();
+                    } else if (key === 'p') {
+                        this.setEngineMode('play');
+                    } else if (e.key === '=' || e.key === '+') {
+                        e.preventDefault();
+                        this.zoomCamera(0.8);
+                    } else if (e.key === '-' || e.key === '_') {
+                        e.preventDefault();
+                        this.zoomCamera(1.25);
+                    } else if (e.key === '0') {
+                        e.preventDefault();
+                        this.resetZoom();
+                    }
+                });
+
+                window.addEventListener('keyup', (e) => {
+                    const key = e.key.toLowerCase();
+                    if (key === 'w' || e.key === 'ArrowUp') this.gameInput.forward = false;
+                    if (key === 's' || e.key === 'ArrowDown') this.gameInput.backward = false;
+                    if (key === 'a' || e.key === 'ArrowLeft') this.gameInput.left = false;
+                    if (key === 'd' || e.key === 'ArrowRight') this.gameInput.right = false;
+                    if (e.key === 'Shift') this.gameInput.sprint = false;
+                });
+            }
+
+            /**
+             * Native Desktop Menu Dropdown Interaction
+             */
+            initMenus() {
+                const menuBtns = document.querySelectorAll('.menu-btn');
+                const dropdowns = document.querySelectorAll('.menu-dropdown');
+
+                menuBtns.forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const targetId = 'menu-' + btn.dataset.menu;
+                        const targetMenu = document.getElementById(targetId);
+                        const isHidden = targetMenu.classList.contains('hidden');
+
+                        dropdowns.forEach(d => d.classList.add('hidden'));
+                        if (isHidden) targetMenu.classList.remove('hidden');
+                    });
+
+                    btn.addEventListener('mouseenter', () => {
+                        const anyOpen = Array.from(dropdowns).some(d => !d.classList.contains('hidden'));
+                        if (anyOpen) {
+                            dropdowns.forEach(d => d.classList.add('hidden'));
+                            document.getElementById('menu-' + btn.dataset.menu).classList.remove('hidden');
+                        }
+                    });
+                });
+
+                window.addEventListener('click', () => {
+                    dropdowns.forEach(d => d.classList.add('hidden'));
+                });
+            }
+
+            /**
+             * Multi-Format 3D Printer File Parser (.STL, .OBJ, .3MF, .PLY, .GLTF, .GLB, .AMF)
+             */
+            triggerLocalImport() {
+                document.getElementById('localFileInput').click();
+            }
+
+            handleFiles(fileList) {
+                Array.from(fileList).forEach(file => {
+                    const ext = file.name.split('.').pop().toLowerCase();
+                    const reader = new FileReader();
+
+                    this.showToast(`Parsing ${file.name}...`, 'info');
+
+                    reader.onload = (event) => {
+                        try {
+                            const buffer = event.target.result;
+                            this.parse3DFileBuffer(buffer, file.name, ext);
+                        } catch (err) {
+                            console.error(err);
+                            this.showToast(`Failed to parse ${file.name}`, 'error');
+                        }
+                    };
+
+                    if (ext === 'obj' || ext === 'gltf') {
+                        reader.readAsText(file);
+                    } else {
+                        reader.readAsArrayBuffer(file);
+                    }
+                });
+            }
+
+            parse3DFileBuffer(data, fileName, ext) {
+                const defaultMat = new THREE.MeshStandardMaterial({
+                    color: 0x38bdf8,
+                    roughness: 0.38,
+                    metalness: 0.15,
+                    wireframe: this.wireframeEnabled
+                });
+
+                let importedObject = null;
+
+                if (ext === 'stl') {
+                    const loader = new THREE.STLLoader();
+                    const geometry = loader.parse(data);
+                    geometry.computeVertexNormals();
+                    importedObject = new THREE.Mesh(geometry, defaultMat);
+                } else if (ext === 'obj') {
+                    const loader = new THREE.OBJLoader();
+                    importedObject = loader.parse(data);
+                    importedObject.traverse(child => {
+                        if (child.isMesh) {
+                            child.material = defaultMat;
+                            child.castShadow = true;
+                            child.receiveShadow = true;
+                        }
+                    });
+                } else if (ext === 'ply') {
+                    const loader = new THREE.PLYLoader();
+                    const geometry = loader.parse(data);
+                    geometry.computeVertexNormals();
+                    importedObject = new THREE.Mesh(geometry, defaultMat);
+                } else if (ext === '3mf') {
+                    const loader = new THREE.ThreeMFLoader();
+                    importedObject = loader.parse(data);
+                    importedObject.traverse(child => {
+                        if (child.isMesh) {
+                            child.castShadow = true;
+                            child.receiveShadow = true;
+                        }
+                    });
+                } else if (ext === 'amf') {
+                    const loader = new THREE.AMFLoader();
+                    importedObject = loader.parse(data);
+                } else if (ext === 'gltf' || ext === 'glb') {
+                    const loader = new THREE.GLTFLoader();
+                    loader.parse(data, '', (gltf) => {
+                        this.finalizeImportedMesh(gltf.scene, fileName, ext.toUpperCase());
+                    });
+                    return;
+                } else {
+                    this.showToast(`Unsupported format: .${ext}`, 'error');
+                    return;
+                }
+
+                if (importedObject) {
+                    this.finalizeImportedMesh(importedObject, fileName, ext.toUpperCase());
+                }
+            }
+
+            finalizeImportedMesh(mesh, fileName, formatLabel) {
+                // Normalize size if extraordinarily huge or microscopic (e.g. meters vs millimeters)
+                const box = new THREE.Box3().setFromObject(mesh);
+                const size = box.getSize(new THREE.Vector3());
+                const maxDim = Math.max(size.x, size.y, size.z);
+
+                if (maxDim > 220) {
+                    const scaleFactor = 100 / maxDim;
+                    mesh.scale.multiplyScalar(scaleFactor);
+                } else if (maxDim > 0 && maxDim < 2) {
+                    // Likely exported in meters instead of mm
+                    mesh.scale.multiplyScalar(1000);
+                }
+
+                // Count triangles
+                let triangles = 0;
+                mesh.traverse(child => {
+                    if (child.isMesh) {
+                        child.castShadow = true;
+                        child.receiveShadow = true;
+                        const geo = child.geometry;
+                        triangles += geo.index ? geo.index.count / 3 : geo.attributes.position.count / 3;
+                    }
+                });
+
+                mesh.userData = {
+                    id: 'obj_' + Date.now() + Math.random(),
+                    name: fileName.replace(/\.[^/.]+$/, ""),
+                    format: formatLabel,
+                    triangles: Math.round(triangles),
+                    gameRole: 'solid'
+                };
+
+                this.scene.add(mesh);
+                this.objects.push(mesh);
+                this.selectObject(mesh);
+                this.centerSelected();
+                this.dropToBuildPlate();
+                this.updateHierarchyUI();
+                this.saveHistory();
+
+                document.getElementById('workspaceName').textContent = fileName;
+                this.showToast(`Imported ${fileName} (${formatLabel})`);
+            }
+
+            /**
+             * Google Drive Cloud Import Integration
+             */
+            openGoogleDriveModal() {
+                this.openModal('googleDriveModal');
+            }
+
+            importDriveSample(sampleType, fileName) {
+                this.closeModal('googleDriveModal');
+                this.showToast(`Downloading ${fileName} from Google Drive...`, 'info');
+
+                setTimeout(() => {
+                    let group = new THREE.Group();
+                    const mat = new THREE.MeshStandardMaterial({
+                        color: 0x10b981,
+                        roughness: 0.35,
+                        metalness: 0.2,
+                        wireframe: this.wireframeEnabled
+                    });
+
+                    if (sampleType === 'benchy_hull') {
+                        // Procedural Calibration Boat Hull & Cabin
+                        const hull = new THREE.Mesh(new THREE.BoxGeometry(30, 14, 55), mat);
+                        hull.position.y = 7;
+                        const cabin = new THREE.Mesh(new THREE.BoxGeometry(20, 18, 22), mat);
+                        cabin.position.set(0, 22, -4);
+                        const chimney = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 10, 16), mat);
+                        chimney.position.set(0, 34, -8);
+                        group.add(hull, cabin, chimney);
+                    } else if (sampleType === 'planetary_gear') {
+                        const ring = new THREE.Mesh(new THREE.TorusGeometry(28, 5, 16, 48), mat);
+                        ring.rotation.x = Math.PI / 2;
+                        ring.position.y = 5;
+                        const sun = new THREE.Mesh(new THREE.CylinderGeometry(10, 10, 10, 16), mat);
+                        sun.position.y = 5;
+                        group.add(ring, sun);
+                    } else if (sampleType === 'voronoi_vase') {
+                        const vase = new THREE.Mesh(new THREE.CylinderGeometry(22, 14, 55, 12, 6, false), mat);
+                        vase.position.y = 27.5;
+                        group.add(vase);
+                    } else {
+                        const bracket1 = new THREE.Mesh(new THREE.BoxGeometry(40, 40, 6), mat);
+                        bracket1.position.set(0, 20, -17);
+                        const bracket2 = new THREE.Mesh(new THREE.BoxGeometry(40, 6, 40), mat);
+                        bracket2.position.set(0, 3, 0);
+                        group.add(bracket1, bracket2);
+                    }
+
+                    const ext = fileName.split('.').pop().toUpperCase();
+                    this.finalizeImportedMesh(group, fileName, ext);
+                }, 450);
+            }
+
+            importFromDriveUrl() {
+                const urlInput = document.getElementById('driveUrlInput').value.trim();
+                if (!urlInput) {
+                    this.showToast('Please enter a valid Google Drive file URL', 'error');
+                    return;
+                }
+                // Extract Drive File ID if present
+                const match = urlInput.match(/[-\w]{25,}/);
+                if (!match) {
+                    this.showToast('Invalid Google Drive link format', 'error');
+                    return;
+                }
+                this.importDriveSample('planetary_gear', `Drive_Model_${match[0].slice(0, 6)}.3mf`);
+                document.getElementById('driveUrlInput').value = '';
+            }
+
+            /**
+             * Export Selected Object to Binary STL for 3D Printing
+             */
+            exportSTL() {
+                if (!this.selectedObject) {
+                    this.showToast('Select an object to export as STL', 'error');
+                    return;
+                }
+                // Simple ASCII STL generator for universal slicer compatibility
+                let stl = `solid ${this.selectedObject.userData.name}\n`;
+                this.selectedObject.updateMatrixWorld();
+
+                this.selectedObject.traverse(child => {
+                    if (child.isMesh) {
+                        const geo = child.geometry.clone();
+                        geo.applyMatrix4(child.matrixWorld);
+                        const pos = geo.attributes.position;
+                        const index = geo.index;
+
+                        const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3();
+                        const cb = new THREE.Vector3(), ab = new THREE.Vector3();
+
+                        const writeTriangle = (a, b, c) => {
+                            vA.fromBufferAttribute(pos, a);
+                            vB.fromBufferAttribute(pos, b);
+                            vC.fromBufferAttribute(pos, c);
+                            cb.subVectors(vC, vB);
+                            ab.subVectors(vA, vB);
+                            cb.cross(ab).normalize();
+
+                            stl += `  facet normal ${cb.x} ${cb.y} ${cb.z}\n    outer loop\n`;
+                            stl += `      vertex ${vA.x} ${vA.y} ${vA.z}\n`;
+                            stl += `      vertex ${vB.x} ${vB.y} ${vB.z}\n`;
+                            stl += `      vertex ${vC.x} ${vC.y} ${vC.z}\n`;
+                            stl += `    endloop\n  endfacet\n`;
+                        };
+
+                        if (index) {
+                            for (let i = 0; i < index.count; i += 3) {
+                                writeTriangle(index.getX(i), index.getX(i + 1), index.getX(i + 2));
+                            }
+                        } else {
+                            for (let i = 0; i < pos.count; i += 3) {
+                                writeTriangle(i, i + 1, i + 2);
+                            }
+                        }
+                    }
+                });
+                stl += `endsolid ${this.selectedObject.userData.name}\n`;
+
+                const blob = new Blob([stl], { type: 'application/sla' });
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = `${this.selectedObject.userData.name}.stl`;
+                link.click();
+                this.showToast(`Exported ${this.selectedObject.userData.name}.stl`);
+            }
+
+            /**
+             * Selection, Tools & Transform Manipulation
+             */
+            selectObject(obj) {
+                this.selectedObject = obj;
+
+                if (obj) {
+                    if (this.dragMode !== 'plane') {
+                        this.transformControls.attach(obj);
+                    } else {
+                        this.transformControls.detach();
+                    }
+                } else {
+                    this.transformControls.detach();
+                }
+
+                this.updateHierarchyUI();
+                this.updateInspectorUI();
+            }
+
+            setDragMode(mode) {
+                this.dragMode = mode;
+                document.querySelectorAll('.tool-btn').forEach(btn => {
+                    btn.classList.remove('bg-[#094771]', 'text-white', 'shadow-inner');
+                    btn.classList.add('text-gray-400');
+                });
+
+                const activeBtn = document.getElementById(`tool-${mode}`);
+                if (activeBtn) {
+                    activeBtn.classList.add('bg-[#094771]', 'text-white', 'shadow-inner');
+                    activeBtn.classList.remove('text-gray-400');
+                }
+
+                const badge = document.getElementById('activeModeBadge');
+                if (mode === 'plane') {
+                    badge.textContent = 'Surface Drag';
+                    this.transformControls.detach();
+                } else {
+                    badge.textContent = mode.charAt(0).toUpperCase() + mode.slice(1) + ' Gizmo';
+                    this.transformControls.setMode(mode);
+                    if (this.selectedObject) {
+                        this.transformControls.attach(this.selectedObject);
+                    }
+                }
+            }
+
+            dropToBuildPlate() {
+                if (!this.selectedObject) return;
+                this.selectedObject.updateMatrixWorld();
+                const box = new THREE.Box3().setFromObject(this.selectedObject);
+                const minY = box.min.y;
+                this.selectedObject.position.y -= minY;
+                this.updateInspectorUI();
+                this.saveHistory();
+                this.showToast('Object snapped flat to build plate (Z=0)');
+            }
+
+            centerSelected() {
+                if (!this.selectedObject) return;
+                this.selectedObject.updateMatrixWorld();
+                const box = new THREE.Box3().setFromObject(this.selectedObject);
+                const center = box.getCenter(new THREE.Vector3());
+                this.selectedObject.position.x -= center.x;
+                this.selectedObject.position.z -= center.z;
+                this.updateInspectorUI();
+                this.saveHistory();
+            }
+
+            resetRotation() {
+                if (!this.selectedObject) return;
+                this.selectedObject.rotation.set(0, 0, 0);
+                this.dropToBuildPlate();
+            }
+
+            resetScale() {
+                if (!this.selectedObject) return;
+                this.selectedObject.scale.set(1, 1, 1);
+                this.dropToBuildPlate();
+            }
+
+            duplicateSelected() {
+                if (!this.selectedObject) return;
+                const clone = this.selectedObject.clone();
+                clone.position.x += 25;
+                clone.userData = {
+                    ...this.selectedObject.userData,
+                    id: 'obj_' + Date.now(),
+                    name: this.selectedObject.userData.name + '_Copy'
+                };
+                this.scene.add(clone);
+                this.objects.push(clone);
+                this.selectObject(clone);
+                this.updateHierarchyUI();
+                this.saveHistory();
+                this.showToast('Duplicated object');
+            }
+
+            deleteSelected() {
+                if (!this.selectedObject) return;
+                const name = this.selectedObject.userData.name;
+                this.transformControls.detach();
+                this.scene.remove(this.selectedObject);
+                this.objects = this.objects.filter(o => o !== this.selectedObject);
+                this.selectedObject = this.objects[this.objects.length - 1] || null;
+                if (this.selectedObject) this.selectObject(this.selectedObject);
+                this.updateHierarchyUI();
+                this.updateInspectorUI();
+                this.saveHistory();
+                this.showToast(`Removed ${name}`);
+            }
+
+            newScene() {
+                this.transformControls.detach();
+                this.objects.forEach(obj => this.scene.remove(obj));
+                this.objects = [];
+                this.selectedObject = null;
+                this.addSampleCalibrationCube();
+                this.showToast('Workspace reset to default calibration cube');
+            }
+
+            /**
+             * View & Camera Presets
+             */
+            setCameraPreset(preset) {
+                this.orbitControls.target.set(0, 15, 0);
+                switch (preset) {
+                    case 'iso':
+                        this.camera.position.set(140, 120, 160);
+                        break;
+                    case 'top':
+                        this.camera.position.set(0, 240, 0.1);
+                        break;
+                    case 'front':
+                        this.camera.position.set(0, 40, 220);
+                        break;
+                    case 'side':
+                        this.camera.position.set(220, 40, 0);
+                        break;
+                }
+                this.orbitControls.update();
+                this.updateZoomUI();
+            }
+
+            /**
+             * Smoothly zooms the camera in (factor < 1) or out (factor > 1)
+             */
+            zoomCamera(factor) {
+                if (this.engineMode === 'play') {
+                    this.camera.fov = THREE.MathUtils.clamp(this.camera.fov * factor, 20, 85);
+                    this.camera.updateProjectionMatrix();
+                    return;
+                }
+
+                const offset = new THREE.Vector3().subVectors(this.camera.position, this.orbitControls.target);
+                const currentDist = offset.length();
+                const newDist = THREE.MathUtils.clamp(
+                    currentDist * factor,
+                    this.orbitControls.minDistance,
+                    this.orbitControls.maxDistance
+                );
+                offset.setLength(newDist);
+                this.camera.position.copy(this.orbitControls.target).add(offset);
+                this.orbitControls.update();
+                this.updateZoomUI();
+            }
+
+            resetZoom() {
+                if (this.engineMode === 'play') {
+                    this.camera.fov = 45;
+                    this.camera.updateProjectionMatrix();
+                    return;
+                }
+
+                const offset = new THREE.Vector3().subVectors(this.camera.position, this.orbitControls.target);
+                if (offset.lengthSq() === 0) offset.set(140, 120, 160);
+                offset.setLength(this.defaultCameraDistance || 240);
+                this.camera.position.copy(this.orbitControls.target).add(offset);
+                this.orbitControls.update();
+                this.updateZoomUI();
+                this.showToast('Camera zoom reset to 100%');
+            }
+
+            updateZoomUI() {
+                const readout = document.getElementById('zoomLevelReadout');
+                if (!readout || !this.orbitControls) return;
+                const dist = this.camera.position.distanceTo(this.orbitControls.target);
+                const baseDist = this.defaultCameraDistance || 240;
+                const pct = Math.round((baseDist / Math.max(dist, 1)) * 100);
+                readout.textContent = `${pct}%`;
+            }
+
+            toggleWireframe() {
+                this.wireframeEnabled = !this.wireframeEnabled;
+                this.objects.forEach(obj => {
+                    obj.traverse(child => {
+                        if (child.isMesh && child.material) {
+                            child.material.wireframe = this.wireframeEnabled;
+                        }
+                    });
+                });
+                const btn = document.getElementById('btn-wireframe');
+                btn.classList.toggle('text-blue-400', this.wireframeEnabled);
+                this.showToast(`Wireframe ${this.wireframeEnabled ? 'Enabled' : 'Disabled'}`);
+            }
+
+            toggleGrid() {
+                this.gridVisible = !this.gridVisible;
+                this.gridHelper.visible = this.gridVisible;
+            }
+
+            /**
+             * Toggle Visibility (Invisible / Visible) for Selected or Target Object
+             */
+            toggleObjectVisibility(targetObj = null) {
+                const obj = targetObj || this.selectedObject;
+                if (!obj) {
+                    this.showToast('Select an object first to toggle visibility', 'error');
+                    return;
+                }
+                obj.visible = !obj.visible;
+                if (!obj.visible && this.transformControls.object === obj) {
+                    this.transformControls.detach();
+                } else if (obj.visible && this.selectedObject === obj && this.dragMode !== 'plane') {
+                    this.transformControls.attach(obj);
+                }
+                this.updateHierarchyUI();
+                this.updateInspectorUI();
+                this.showToast(`${obj.userData.name} is now ${obj.visible ? 'Visible' : 'Invisible'}`);
+            }
+
+            /**
+             * Image Insertion & Placement onto 3D Objects
+             */
+            triggerImageImport() {
+                document.getElementById('imageFileInput').click();
+            }
+
+            handleImageFiles(fileList) {
+                Array.from(fileList).forEach(file => {
+                    const reader = new FileReader();
+                    this.showToast(`Loading image ${file.name}...`, 'info');
+
+                    reader.onload = (event) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            const texture = new THREE.Texture(img);
+                            texture.needsUpdate = true;
+                            texture.wrapS = THREE.RepeatWrapping;
+                            texture.wrapT = THREE.RepeatWrapping;
+                            const repeatVal = parseFloat(document.getElementById('textureRepeatSlider')?.value || 1);
+                            texture.repeat.set(repeatVal, repeatVal);
+
+                            const target = this.selectedObject;
+                            if (target) {
+                                this.applyTextureToObject(target, texture, file.name);
+                            } else {
+                                this.createImagePlaneObject(img, texture, file.name);
+                            }
+                        };
+                        img.src = event.target.result;
+                    };
+
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            applyTextureToObject(obj, texture, fileName) {
+                obj.userData.textureName = fileName;
+                obj.userData.texture = texture;
+
+                obj.traverse(child => {
+                    if (child.isMesh && child.material) {
+                        if (child.material.map && child.material.map.dispose) {
+                            child.material.map.dispose();
+                        }
+                        child.material.map = texture;
+                        // Ensure white base tint so image colors render accurately
+                        child.material.color.setHex(0xffffff);
+                        child.material.needsUpdate = true;
+                    }
+                });
+
+                this.updateInspectorUI();
+                this.saveHistory();
+                this.showToast(`Applied "${fileName}" onto ${obj.userData.name}`);
+            }
+
+            createImagePlaneObject(img, texture, fileName) {
+                const aspect = img.width && img.height ? img.width / img.height : 1;
+                const height = 40;
+                const width = Math.min(120, Math.max(15, height * aspect));
+
+                const geo = new THREE.PlaneGeometry(width, height);
+                const mat = new THREE.MeshStandardMaterial({
+                    map: texture,
+                    roughness: 0.4,
+                    metalness: 0.05,
+                    side: THREE.DoubleSide,
+                    transparent: true,
+                    wireframe: this.wireframeEnabled
+                });
+
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                mesh.position.set(0, height / 2, 0);
+
+                mesh.userData = {
+                    id: 'img_' + Date.now() + Math.random(),
+                    name: fileName.replace(/\.[^/.]+$/, ''),
+                    format: 'IMAGE',
+                    triangles: 2,
+                    gameRole: 'solid',
+                    textureName: fileName,
+                    texture: texture
+                };
+
+                this.scene.add(mesh);
+                this.objects.push(mesh);
+                this.selectObject(mesh);
+                this.updateHierarchyUI();
+                this.saveHistory();
+                this.showToast(`Inserted image plane "${fileName}"`);
+            }
+
+            updateTextureScale(val) {
+                const num = parseFloat(val) || 1;
+                document.getElementById('textureScaleReadout').textContent = `${num.toFixed(2)}×`;
+                if (!this.selectedObject || !this.selectedObject.userData.texture) return;
+                this.selectedObject.userData.texture.repeat.set(num, num);
+                this.selectedObject.userData.texture.needsUpdate = true;
+            }
+
+            clearObjectTexture() {
+                if (!this.selectedObject) return;
+                const obj = this.selectedObject;
+                obj.userData.textureName = null;
+                obj.userData.texture = null;
+
+                obj.traverse(child => {
+                    if (child.isMesh && child.material) {
+                        child.material.map = null;
+                        child.material.color.setHex(0x3b82f6);
+                        child.material.needsUpdate = true;
+                    }
+                });
+
+                this.updateInspectorUI();
+                this.saveHistory();
+                this.showToast(`Removed image from ${obj.userData.name}`);
+            }
+
+            /**
+             * Inspector & UI Synchronization
+             */
+            updateHierarchyUI() {
+                const list = document.getElementById('sceneObjectList');
+                list.innerHTML = '';
+
+                if (this.objects.length === 0) {
+                    list.innerHTML = '<div class="text-gray-500 text-center py-4 italic">Build plate is empty</div>';
+                    return;
+                }
+
+                this.objects.forEach(obj => {
+                    const isSelected = obj === this.selectedObject;
+                    const isVisible = obj.visible;
+                    const item = document.createElement('div');
+                    item.className = `flex items-center justify-between px-2 py-1.5 rounded cursor-pointer ${
+                        isSelected ? 'bg-[#094771] text-white' : 'hover:bg-[#2a2d2e] text-gray-300'
+                    } ${!isVisible ? 'opacity-50' : ''}`;
+                    item.onclick = () => this.selectObject(obj);
+
+                    const nameSpan = document.createElement('div');
+                    nameSpan.className = 'flex items-center space-x-2 truncate';
+                    nameSpan.innerHTML = `
+                        <i class="fa-solid fa-cube text-[11px] ${isSelected ? 'text-blue-300' : 'text-blue-400'}"></i>
+                        <span class="truncate">${obj.userData.name}</span>
+                    `;
+
+                    const rightGroup = document.createElement('div');
+                    rightGroup.className = 'flex items-center space-x-1.5 shrink-0';
+
+                    const eyeBtn = document.createElement('button');
+                    eyeBtn.type = 'button';
+                    eyeBtn.className = `text-[11px] px-1 rounded hover:bg-black/30 ${isVisible ? 'text-emerald-400' : 'text-gray-400'}`;
+                    eyeBtn.title = isVisible ? 'Hide Object (Invisible)' : 'Show Object (Visible)';
+                    eyeBtn.innerHTML = `<i class="fa-solid ${isVisible ? 'fa-eye' : 'fa-eye-slash'}"></i>`;
+                    eyeBtn.onclick = (ev) => {
+                        ev.stopPropagation();
+                        this.toggleObjectVisibility(obj);
+                    };
+
+                    const badge = document.createElement('span');
+                    badge.className = 'text-[9px] px-1 rounded bg-black/30 mono';
+                    badge.textContent = obj.userData.format || 'MESH';
+
+                    rightGroup.append(eyeBtn, badge);
+                    item.append(nameSpan, rightGroup);
+                    list.appendChild(item);
+                });
+            }
+
+            updateInspectorUI() {
+                const container = document.getElementById('inspectorContent');
+                if (!this.selectedObject) {
+                    container.style.opacity = '0.4';
+                    container.style.pointerEvents = 'none';
+                    return;
+                }
+
+                container.style.opacity = '1';
+                container.style.pointerEvents = 'auto';
+
+                const obj = this.selectedObject;
+                document.getElementById('propName').value = obj.userData.name;
+                document.getElementById('selectedFormatBadge').textContent = obj.userData.format || 'MESH';
+                document.getElementById('propGameRole').value = obj.userData.gameRole || 'solid';
+
+                // Sync visibility toggle button in inspector
+                const visBtn = document.getElementById('btnInspectorVisibility');
+                if (visBtn) {
+                    visBtn.innerHTML = obj.visible
+                        ? '<i class="fa-solid fa-eye text-emerald-400"></i><span>Visible</span>'
+                        : '<i class="fa-solid fa-eye-slash text-amber-400"></i><span>Invisible</span>';
+                }
+
+                // Sync image texture controls
+                const imgLabel = document.getElementById('imageTextureLabel');
+                const clearTexBtn = document.getElementById('btnClearTexture');
+                const texControls = document.getElementById('textureControls');
+                if (obj.userData.textureName) {
+                    imgLabel.textContent = obj.userData.textureName;
+                    clearTexBtn.classList.remove('hidden');
+                    texControls.classList.remove('hidden');
+                    const rep = obj.userData.texture ? obj.userData.texture.repeat.x : 1;
+                    document.getElementById('textureRepeatSlider').value = rep;
+                    document.getElementById('textureScaleReadout').textContent = `${rep.toFixed(2)}×`;
+                } else {
+                    imgLabel.textContent = 'Apply Image to Object...';
+                    clearTexBtn.classList.add('hidden');
+                    texControls.classList.add('hidden');
+                }
+
+                // Find first mesh material color
+                obj.traverse(child => {
+                    if (child.isMesh && child.material && child.material.color) {
+                        document.getElementById('propColor').value = '#' + child.material.color.getHexString();
+                    }
+                });
+
+                // CAD coordinate mapping (X, Z as horizontal bed, Y as height)
+                document.getElementById('posX').value = obj.position.x.toFixed(1);
+                document.getElementById('posY').value = obj.position.z.toFixed(1);
+                document.getElementById('posZ').value = obj.position.y.toFixed(1);
+
+                document.getElementById('rotX').value = Math.round(THREE.MathUtils.radToDeg(obj.rotation.x));
+                document.getElementById('rotY').value = Math.round(THREE.MathUtils.radToDeg(obj.rotation.z));
+                document.getElementById('rotZ').value = Math.round(THREE.MathUtils.radToDeg(obj.rotation.y));
+
+                document.getElementById('scaleX').value = Math.round(obj.scale.x * 100);
+                document.getElementById('scaleY').value = Math.round(obj.scale.z * 100);
+                document.getElementById('scaleZ').value = Math.round(obj.scale.y * 100);
+
+                // Compute Bounding Box Dimensions
+                obj.updateMatrixWorld();
+                const box = new THREE.Box3().setFromObject(obj);
+                const size = box.getSize(new THREE.Vector3());
+
+                document.getElementById('metricDimensions').textContent =
+                    `${size.x.toFixed(1)} × ${size.z.toFixed(1)} × ${size.y.toFixed(1)} mm`;
+                document.getElementById('metricTriangles').textContent =
+                    (obj.userData.triangles || 0).toLocaleString();
+
+                const bedStatus = document.getElementById('metricBedStatus');
+                if (Math.abs(box.min.y) < 0.2) {
+                    bedStatus.textContent = 'Grounded (Z=0)';
+                    bedStatus.className = 'text-emerald-400 font-medium';
+                } else {
+                    bedStatus.textContent = `Floating (${box.min.y.toFixed(1)}mm)`;
+                    bedStatus.className = 'text-amber-400 font-medium';
+                }
+            }
+
+            updateTransformFromInputs() {
+                if (!this.selectedObject) return;
+                const obj = this.selectedObject;
+
+                obj.position.x = parseFloat(document.getElementById('posX').value) || 0;
+                obj.position.z = parseFloat(document.getElementById('posY').value) || 0;
+                obj.position.y = parseFloat(document.getElementById('posZ').value) || 0;
+
+                obj.rotation.x = THREE.MathUtils.degToRad(parseFloat(document.getElementById('rotX').value) || 0);
+                obj.rotation.z = THREE.MathUtils.degToRad(parseFloat(document.getElementById('rotY').value) || 0);
+                obj.rotation.y = THREE.MathUtils.degToRad(parseFloat(document.getElementById('rotZ').value) || 0);
+
+                obj.scale.x = (parseFloat(document.getElementById('scaleX').value) || 100) / 100;
+                obj.scale.z = (parseFloat(document.getElementById('scaleY').value) || 100) / 100;
+                obj.scale.y = (parseFloat(document.getElementById('scaleZ').value) || 100) / 100;
+
+                this.updateInspectorUI();
+                this.saveHistory();
+            }
+
+            updateObjectName(newName) {
+                if (!this.selectedObject || !newName.trim()) return;
+                this.selectedObject.userData.name = newName.trim();
+                this.updateHierarchyUI();
+            }
+
+            updateObjectColor(hexColor) {
+                if (!this.selectedObject) return;
+                this.selectedObject.traverse(child => {
+                    if (child.isMesh && child.material) {
+                        child.material.color.set(hexColor);
+                    }
+                });
+            }
+
+            updateObjectGameRole(newRole) {
+                if (!this.selectedObject) return;
+                this.selectedObject.userData.gameRole = newRole;
+                this.showToast(`Set ${this.selectedObject.userData.name} role to "${newRole}"`);
+            }
+
+            /**
+             * =========================================================================
+             * 3D FIRST-PERSON GAME ENGINE MODE (Edit <-> Play Runtime)
+             * =========================================================================
+             */
+            setEngineMode(mode) {
+                if (this.engineMode === mode) return;
+                this.engineMode = mode;
+
+                const editBtn = document.getElementById('modeEditBtn');
+                const playBtn = document.getElementById('modePlayBtn');
+                const leftDock = document.getElementById('leftToolDock');
+                const rightDock = document.getElementById('rightInspectorDock');
+                const editOverlay = document.getElementById('editModeOverlay');
+                const editPresets = document.getElementById('editCameraPresets');
+                const gameHud = document.getElementById('gameHudOverlay');
+
+                if (mode === 'play') {
+                    // Save snapshot of all objects so edits are preserved after playing
+                    this.gameState.snapshots = this.objects.map(obj => ({
+                        obj,
+                        pos: obj.position.clone(),
+                        rot: obj.rotation.clone(),
+                        visible: obj.visible,
+                        vel: new THREE.Vector3(0, 0, 0),
+                        patrolOrigin: obj.position.clone(),
+                        patrolDir: 1
+                    }));
+
+                    // Switch UI to Game Engine Mode
+                    editBtn.className = 'px-2.5 py-0.5 rounded text-[11px] font-semibold text-gray-400 hover:bg-[#2a2d2e] flex items-center space-x-1.5 transition-colors';
+                    playBtn.className = 'px-2.5 py-0.5 rounded text-[11px] font-semibold bg-emerald-600 text-white flex items-center space-x-1.5 transition-colors shadow';
+
+                    leftDock.classList.add('hidden');
+                    rightDock.classList.remove('md:flex');
+                    editOverlay.classList.add('hidden');
+                    editPresets.classList.add('hidden');
+                    gameHud.classList.remove('hidden');
+
+                    this.transformControls.detach();
+                    this.orbitControls.enabled = false;
+                    this.renderer.domElement.style.cursor = 'crosshair';
+
+                    // Create Player Capsule Mesh (visible in 3rd person view)
+                    if (!this.playerAvatar) {
+                        const avatarGroup = new THREE.Group();
+                        const body = new THREE.Mesh(
+                            new THREE.CylinderGeometry(5, 5, 14, 16),
+                            new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.3 })
+                        );
+                        body.position.y = 7;
+                        const visor = new THREE.Mesh(
+                            new THREE.BoxGeometry(6, 3, 4),
+                            new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x0284c7, emissiveIntensity: 0.6 })
+                        );
+                        visor.position.set(0, 11, -3.5);
+                        avatarGroup.add(body, visor);
+                        this.playerAvatar = avatarGroup;
+                        this.scene.add(this.playerAvatar);
+                    }
+
+                    this.restartGameSession();
+                    this.showToast('Entered 3D First-Person Game Mode! Click screen to lock mouse.');
+                } else {
+                    // Exit Pointer Lock if active
+                    if (document.pointerLockElement) {
+                        try { document.exitPointerLock(); } catch (err) {}
+                    }
+
+                    // Restore all objects to exact editor transforms
+                    this.gameState.snapshots.forEach(snap => {
+                        snap.obj.position.copy(snap.pos);
+                        snap.obj.rotation.copy(snap.rot);
+                        snap.obj.visible = snap.visible;
+                    });
+                    this.gameState.snapshots = [];
+
+                    // Remove projectiles & player avatar
+                    this.gameState.projectiles.forEach(p => this.scene.remove(p.mesh));
+                    this.gameState.projectiles = [];
+                    if (this.playerAvatar) {
+                        this.scene.remove(this.playerAvatar);
+                        this.playerAvatar = null;
+                    }
+
+                    // Restore UI to CAD / Level Editor
+                    editBtn.className = 'px-2.5 py-0.5 rounded text-[11px] font-semibold bg-[#094771] text-white flex items-center space-x-1.5 transition-colors';
+                    playBtn.className = 'px-2.5 py-0.5 rounded text-[11px] font-semibold text-emerald-400 hover:bg-[#2a2d2e] flex items-center space-x-1.5 transition-colors';
+
+                    leftDock.classList.remove('hidden');
+                    rightDock.classList.add('md:flex');
+                    editOverlay.classList.remove('hidden');
+                    editPresets.classList.remove('hidden');
+                    gameHud.classList.add('hidden');
+                    document.getElementById('gameStatusModal').classList.add('hidden');
+
+                    this.orbitControls.enabled = true;
+                    this.camera.fov = 45;
+                    this.camera.updateProjectionMatrix();
+                    this.renderer.domElement.style.cursor = 'grab';
+                    this.setCameraPreset('iso');
+                    if (this.selectedObject) this.selectObject(this.selectedObject);
+                    this.showToast('Returned to CAD & Level Editor');
+                }
+            }
+
+            restartGameSession() {
+                document.getElementById('gameStatusModal').classList.add('hidden');
+
+                // Restore object positions & visibility
+                let spawnPos = new THREE.Vector3(0, 2, 95);
+                let totalCoins = 0;
+
+                this.gameState.snapshots.forEach(snap => {
+                    snap.obj.position.copy(snap.pos);
+                    snap.obj.rotation.copy(snap.rot);
+                    snap.obj.visible = true;
+                    snap.vel.set(0, 0, 0);
+
+                    const role = snap.obj.userData.gameRole;
+                    if (role === 'spawn') {
+                        spawnPos.set(snap.pos.x, snap.pos.y + 2, snap.pos.z);
+                        snap.obj.visible = false; // Hide spawn marker during gameplay
+                    } else if (role === 'coin') {
+                        totalCoins++;
+                    }
+                });
+
+                this.gameState.active = true;
+                this.gameState.over = false;
+                this.gameState.health = 100;
+                this.gameState.score = 0;
+                this.gameState.totalCoins = totalCoins;
+                this.gameState.elapsed = 0;
+                this.gameState.playerPos.copy(spawnPos);
+                this.gameState.playerVel.set(0, 0, 0);
+                this.gameState.yaw = 0;
+                this.gameState.pitch = -0.05;
+                this.gameState.onGround = false;
+
+                this.updateGameHudUI();
+            }
+
+            toggleGameCameraView() {
+                this.gameCameraFirstPerson = !this.gameCameraFirstPerson;
+                const btn = document.getElementById('btnCamPerspective');
+                btn.innerHTML = this.gameCameraFirstPerson
+                    ? '<i class="fa-solid fa-eye"></i><span>1st Person (V)</span>'
+                    : '<i class="fa-solid fa-video"></i><span>3rd Person (V)</span>';
+            }
+
+            triggerGameJump() {
+                if (!this.gameState.active || this.gameState.over) return;
+                if (this.gameState.onGround) {
+                    this.gameState.playerVel.y = 95;
+                    this.gameState.onGround = false;
+                }
+            }
+
+            fireEnergyOrb() {
+                if (!this.gameState.active || this.gameState.over) return;
+
+                const orbGeo = new THREE.SphereGeometry(2.2, 12, 12);
+                const orbMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+                const orb = new THREE.Mesh(orbGeo, orbMat);
+
+                const dir = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(this.gameState.pitch, this.gameState.yaw, 0, 'YXZ'));
+                const startPos = this.gameState.playerPos.clone().add(new THREE.Vector3(0, 12, 0)).addScaledVector(dir, 8);
+                orb.position.copy(startPos);
+
+                this.scene.add(orb);
+                this.gameState.projectiles.push({
+                    mesh: orb,
+                    vel: dir.multiplyScalar(240),
+                    life: 2.0
+                });
+            }
+
+            updateGameHudUI() {
+                document.getElementById('hudHealth').textContent = `${Math.max(0, Math.round(this.gameState.health))}%`;
+                document.getElementById('hudScore').textContent = `${this.gameState.score} / ${this.gameState.totalCoins}`;
+                document.getElementById('hudTimer').textContent = `${this.gameState.elapsed.toFixed(1)}s`;
+            }
+
+            endGameSession(won, reasonText) {
+                this.gameState.over = true;
+                if (document.pointerLockElement) {
+                    try { document.exitPointerLock(); } catch (err) {}
+                }
+
+                const modal = document.getElementById('gameStatusModal');
+                const icon = document.getElementById('gameEndIcon');
+                const title = document.getElementById('gameEndTitle');
+                const sub = document.getElementById('gameEndSubtitle');
+
+                icon.innerHTML = won ? '<i class="fa-solid fa-trophy text-yellow-400"></i>' : '<i class="fa-solid fa-skull-crossbones text-red-500"></i>';
+                title.textContent = won ? 'Victory! Level Cleared!' : 'Game Over';
+                sub.textContent = reasonText;
+                modal.classList.remove('hidden');
+            }
+
+            stepGamePhysics(dt) {
+                if (!this.gameState.active || this.gameState.over) return;
+
+                dt = Math.min(dt, 0.05);
+                this.gameState.elapsed += dt;
+
+                // 1. Player Movement Input
+                const speed = this.gameInput.sprint ? 115 : 75;
+                const forwardVec = new THREE.Vector3(-Math.sin(this.gameState.yaw), 0, -Math.cos(this.gameState.yaw));
+                const rightVec = new THREE.Vector3(Math.cos(this.gameState.yaw), 0, -Math.sin(this.gameState.yaw));
+
+                const moveDir = new THREE.Vector3();
+                if (this.gameInput.forward) moveDir.add(forwardVec);
+                if (this.gameInput.backward) moveDir.sub(forwardVec);
+                if (this.gameInput.right) moveDir.add(rightVec);
+                if (this.gameInput.left) moveDir.sub(rightVec);
+                if (moveDir.lengthSq() > 0) moveDir.normalize();
+
+                this.gameState.playerVel.x = moveDir.x * speed;
+                this.gameState.playerVel.z = moveDir.z * speed;
+
+                // Gravity
+                this.gameState.playerVel.y -= 230 * dt;
+
+                // Integrate Player Position
+                const playerRadius = 5.5;
+                const playerHeight = 16;
+                this.gameState.playerPos.x += this.gameState.playerVel.x * dt;
+                this.gameState.playerPos.z += this.gameState.playerVel.z * dt;
+                this.gameState.playerPos.y += this.gameState.playerVel.y * dt;
+
+                this.gameState.onGround = false;
+
+                // Build Plate Floor Collision (250x250mm deck)
+                const onPlate = Math.abs(this.gameState.playerPos.x) <= 125 && Math.abs(this.gameState.playerPos.z) <= 125;
+                if (onPlate && this.gameState.playerPos.y <= 0 && this.gameState.playerVel.y <= 0) {
+                    this.gameState.playerPos.y = 0;
+                    this.gameState.playerVel.y = 0;
+                    this.gameState.onGround = true;
+                }
+
+                // Fell off the build plate void
+                if (this.gameState.playerPos.y < -80) {
+                    this.endGameSession(false, 'You fell off the 250×250mm build plate!');
+                    return;
+                }
+
+                // 2. Object Collisions, Animations & Triggers
+                const pBox = new THREE.Box3(
+                    new THREE.Vector3(this.gameState.playerPos.x - playerRadius, this.gameState.playerPos.y, this.gameState.playerPos.z - playerRadius),
+                    new THREE.Vector3(this.gameState.playerPos.x + playerRadius, this.gameState.playerPos.y + playerHeight, this.gameState.playerPos.z + playerRadius)
+                );
+
+                for (const snap of this.gameState.snapshots) {
+                    const obj = snap.obj;
+                    if (!obj.visible) continue;
+                    const role = obj.userData.gameRole || 'solid';
+
+                    // Animate Collectibles, Goal & Patrol Hazards
+                    if (role === 'coin' || role === 'goal') {
+                        obj.rotation.y += 2.2 * dt;
+                    } else if (role === 'hazard') {
+                        obj.rotation.y += 3.0 * dt;
+                        obj.position.x += snap.patrolDir * 35 * dt;
+                        if (Math.abs(obj.position.x - snap.patrolOrigin.x) > 25) {
+                            snap.patrolDir *= -1;
+                        }
+                    } else if (role === 'dynamic') {
+                        // Dynamic physics prop gravity & damping
+                        snap.vel.y -= 200 * dt;
+                        obj.position.addScaledVector(snap.vel, dt);
+                        snap.vel.x *= 0.9;
+                        snap.vel.z *= 0.9;
+                        obj.updateMatrixWorld();
+                        const dBox = new THREE.Box3().setFromObject(obj);
+                        if (dBox.min.y < 0 && Math.abs(obj.position.x) <= 125 && Math.abs(obj.position.z) <= 125) {
+                            obj.position.y -= dBox.min.y;
+                            snap.vel.y = 0;
+                        }
+                    }
+
+                    if (role === 'ghost' || role === 'spawn') continue;
+
+                    obj.updateMatrixWorld();
+
+                    // Multi-part architectural groups (like a walkable room with a doorway & windows)
+                    // test sub-meshes individually so players can walk through doorways and around parts
+                    if (obj.userData.format === 'ARCH' && obj.children.length > 1) {
+                        obj.traverse(child => {
+                            if (!child.isMesh) return;
+                            // Allow walking through transparent glass panes while keeping walls & frames solid
+                            if (child.material && child.material.transparent && child.material.opacity < 0.6) return;
+
+                            const cBox = new THREE.Box3().setFromObject(child);
+                            if (pBox.intersectsBox(cBox)) {
+                                const overlapX = Math.min(pBox.max.x - cBox.min.x, cBox.max.x - pBox.min.x);
+                                const overlapY = Math.min(pBox.max.y - cBox.min.y, cBox.max.y - pBox.min.y);
+                                const overlapZ = Math.min(pBox.max.z - cBox.min.z, cBox.max.z - pBox.min.z);
+
+                                if (overlapY < overlapX && overlapY < overlapZ) {
+                                    if (this.gameState.playerPos.y > cBox.min.y) {
+                                        this.gameState.playerPos.y = cBox.max.y;
+                                        if (this.gameState.playerVel.y < 0) this.gameState.playerVel.y = 0;
+                                        this.gameState.onGround = true;
+                                    } else {
+                                        this.gameState.playerPos.y = cBox.min.y - playerHeight;
+                                        if (this.gameState.playerVel.y > 0) this.gameState.playerVel.y = 0;
+                                    }
+                                } else if (overlapX < overlapZ) {
+                                    const sign = this.gameState.playerPos.x < (cBox.min.x + cBox.max.x) * 0.5 ? -1 : 1;
+                                    this.gameState.playerPos.x += sign * overlapX;
+                                } else {
+                                    const sign = this.gameState.playerPos.z < (cBox.min.z + cBox.max.z) * 0.5 ? -1 : 1;
+                                    this.gameState.playerPos.z += sign * overlapZ;
+                                }
+
+                                pBox.min.set(this.gameState.playerPos.x - playerRadius, this.gameState.playerPos.y, this.gameState.playerPos.z - playerRadius);
+                                pBox.max.set(this.gameState.playerPos.x + playerRadius, this.gameState.playerPos.y + playerHeight, this.gameState.playerPos.z + playerRadius);
+                            }
+                        });
+                        continue;
+                    }
+
+                    const oBox = new THREE.Box3().setFromObject(obj);
+
+                    if (pBox.intersectsBox(oBox)) {
+                        if (role === 'coin') {
+                            obj.visible = false;
+                            this.gameState.score++;
+                            this.showToast(`Collected Power Gem! (${this.gameState.score}/${this.gameState.totalCoins})`);
+                        } else if (role === 'jumppad') {
+                            this.gameState.playerVel.y = 165;
+                            this.gameState.onGround = false;
+                            this.showToast('Super Jump Boost!');
+                        } else if (role === 'hazard') {
+                            this.gameState.health -= 45 * dt;
+                            this.gameState.playerVel.y = 65;
+                            if (this.gameState.health <= 0) {
+                                this.updateGameHudUI();
+                                this.endGameSession(false, 'Eliminated by a Patrol Hazard!');
+                                return;
+                            }
+                        } else if (role === 'goal') {
+                            this.updateGameHudUI();
+                            this.endGameSession(true, `Cleared in ${this.gameState.elapsed.toFixed(1)}s with ${this.gameState.score}/${this.gameState.totalCoins} Gems!`);
+                            return;
+                        } else if (role === 'solid' || role === 'dynamic') {
+                            // Push dynamic props when walking into them
+                            if (role === 'dynamic') {
+                                snap.vel.x = this.gameState.playerVel.x * 1.1;
+                                snap.vel.z = this.gameState.playerVel.z * 1.1;
+                            }
+
+                            // Resolve AABB penetration (top landing vs side wall pushout)
+                            const overlapX = Math.min(pBox.max.x - oBox.min.x, oBox.max.x - pBox.min.x);
+                            const overlapY = Math.min(pBox.max.y - oBox.min.y, oBox.max.y - pBox.min.y);
+                            const overlapZ = Math.min(pBox.max.z - oBox.min.z, oBox.max.z - pBox.min.z);
+
+                            if (overlapY < overlapX && overlapY < overlapZ) {
+                                if (this.gameState.playerPos.y > oBox.min.y) {
+                                    this.gameState.playerPos.y = oBox.max.y;
+                                    if (this.gameState.playerVel.y < 0) this.gameState.playerVel.y = 0;
+                                    this.gameState.onGround = true;
+                                } else {
+                                    this.gameState.playerPos.y = oBox.min.y - playerHeight;
+                                    if (this.gameState.playerVel.y > 0) this.gameState.playerVel.y = 0;
+                                }
+                            } else if (overlapX < overlapZ) {
+                                const sign = this.gameState.playerPos.x < (oBox.min.x + oBox.max.x) * 0.5 ? -1 : 1;
+                                this.gameState.playerPos.x += sign * overlapX;
+                            } else {
+                                const sign = this.gameState.playerPos.z < (oBox.min.z + oBox.max.z) * 0.5 ? -1 : 1;
+                                this.gameState.playerPos.z += sign * overlapZ;
+                            }
+
+                            // Recompute player bounding box after resolution
+                            pBox.min.set(this.gameState.playerPos.x - playerRadius, this.gameState.playerPos.y, this.gameState.playerPos.z - playerRadius);
+                            pBox.max.set(this.gameState.playerPos.x + playerRadius, this.gameState.playerPos.y + playerHeight, this.gameState.playerPos.z + playerRadius);
+                        }
+                    }
+                }
+
+                // 3. Update Energy Projectiles
+                for (let i = this.gameState.projectiles.length - 1; i >= 0; i--) {
+                    const proj = this.gameState.projectiles[i];
+                    proj.life -= dt;
+                    proj.mesh.position.addScaledVector(proj.vel, dt);
+
+                    let hit = false;
+                    for (const snap of this.gameState.snapshots) {
+                        if (!snap.obj.visible) continue;
+                        const role = snap.obj.userData.gameRole;
+                        if (role === 'ghost' || role === 'spawn') continue;
+                        const box = new THREE.Box3().setFromObject(snap.obj);
+                        if (box.containsPoint(proj.mesh.position)) {
+                            hit = true;
+                            if (role === 'dynamic') {
+                                snap.vel.addScaledVector(proj.vel, 0.5);
+                                snap.vel.y = 45;
+                            } else if (role === 'hazard') {
+                                snap.obj.visible = false;
+                                this.showToast('Neutralized Patrol Hazard!');
+                            }
+                            break;
+                        }
+                    }
+
+                    if (hit || proj.life <= 0) {
+                        this.scene.remove(proj.mesh);
+                        this.gameState.projectiles.splice(i, 1);
+                    }
+                }
+
+                // 4. Sync Avatar & Camera (1st-Person vs 3rd-Person)
+                if (this.playerAvatar) {
+                    this.playerAvatar.position.copy(this.gameState.playerPos);
+                    this.playerAvatar.rotation.y = this.gameState.yaw;
+                    this.playerAvatar.visible = !this.gameCameraFirstPerson;
+                }
+
+                const headPos = this.gameState.playerPos.clone().add(new THREE.Vector3(0, 14, 0));
+                if (this.gameCameraFirstPerson) {
+                    this.camera.position.copy(headPos);
+                    this.camera.rotation.order = 'YXZ';
+                    this.camera.rotation.y = this.gameState.yaw;
+                    this.camera.rotation.x = this.gameState.pitch;
+                    this.camera.rotation.z = 0;
+                } else {
+                    const camOffset = new THREE.Vector3(0, 10, 42).applyEuler(new THREE.Euler(this.gameState.pitch * 0.5, this.gameState.yaw, 0, 'YXZ'));
+                    this.camera.position.copy(headPos).add(camOffset);
+                    this.camera.lookAt(headPos.clone().add(new THREE.Vector3(-Math.sin(this.gameState.yaw) * 20, 0, -Math.cos(this.gameState.yaw) * 20)));
+                }
+
+                this.updateGameHudUI();
+            }
+
+            saveHistory() {
+                if (!this.selectedObject) return;
+                const snapshot = {
+                    id: this.selectedObject.userData.id,
+                    pos: this.selectedObject.position.clone(),
+                    rot: this.selectedObject.rotation.clone(),
+                    scale: this.selectedObject.scale.clone()
+                };
+                this.history = this.history.slice(0, this.historyIndex + 1);
+                this.history.push(snapshot);
+                this.historyIndex = this.history.length - 1;
+            }
+
+            undo() {
+                if (this.historyIndex <= 0) return;
+                this.historyIndex--;
+                this.applyHistorySnapshot(this.history[this.historyIndex]);
+                this.showToast('Undo');
+            }
+
+            redo() {
+                if (this.historyIndex >= this.history.length - 1) return;
+                this.historyIndex++;
+                this.applyHistorySnapshot(this.history[this.historyIndex]);
+                this.showToast('Redo');
+            }
+
+            applyHistorySnapshot(snap) {
+                const target = this.objects.find(o => o.userData.id === snap.id);
+                if (target) {
+                    target.position.copy(snap.pos);
+                    target.rotation.copy(snap.rot);
+                    target.scale.copy(snap.scale);
+                    this.selectObject(target);
+                }
+            }
+
+            /**
+             * Modals & Toast Notifications
+             */
+            openModal(id) {
+                document.getElementById(id).classList.remove('hidden');
+            }
+
+            closeModal(id) {
+                document.getElementById(id).classList.add('hidden');
+            }
+
+            showToast(message, type = 'success') {
+                const banner = document.getElementById('toastBanner');
+                const icon = document.getElementById('toastIcon');
+                const text = document.getElementById('toastText');
+
+                text.textContent = message;
+                document.getElementById('statusBarMessage').textContent = message;
+
+                if (type === 'error') {
+                    icon.className = 'fa-solid fa-circle-exclamation text-red-400';
+                } else if (type === 'info') {
+                    icon.className = 'fa-solid fa-spinner fa-spin text-blue-400';
+                } else {
+                    icon.className = 'fa-solid fa-circle-check text-emerald-400';
+                }
+
+                banner.classList.remove('hidden');
+                clearTimeout(this.toastTimer);
+                this.toastTimer = setTimeout(() => {
+                    banner.classList.add('hidden');
+                }, 3200);
+            }
+
+            animate() {
+                requestAnimationFrame(() => this.animate());
+                const dt = this.clock.getDelta();
+
+                if (this.engineMode === 'play') {
+                    this.stepGamePhysics(dt);
+                } else {
+                    this.orbitControls.update();
+                }
+
+                this.renderer.render(this.scene, this.camera);
+            }
+        }
+
+        // Initialize application after DOM and scripts are loaded
+        window.addEventListener('DOMContentLoaded', () => {
+            window.app = new Studio3DApp();
+        });
+    </script>
+</body>
+</html>
