@@ -9,6 +9,8 @@
 * **Objects, Rooms & One-Click Templates**: Insert primitives, **Trees**, **Glass Windows**, and **Walkable Rooms**, or populate scenes immediately from the **Templates** menu.
 * **First-Person 3D Game Engine Mode**: Switch between **CAD / Edit Mode** and **Play Game Mode** (`P`) to walk, jump, and explore your scene in first-person (or third-person) with physics roles, collectibles, hazards, jump pads, and goals.
 
+#### Launch 3D Studio Pro
+
 #### License
 
 This project is open source and available under the [MIT License](https://www.google.com/search?q=LICENSE).
