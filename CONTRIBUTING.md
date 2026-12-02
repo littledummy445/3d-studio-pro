@@ -18,5 +18,5 @@ Thank you for helping improve **3D Studio Pro**! Because this project is an open
 
 1. **Fork & Clone** the repository:
    ```bash
-   git clone [https://github.com/littledummy445/3d-studio-pro.git](https://github.com/littledummy445/3d-studio-pro.git)
+   git clone https://github.com/littledummy445/3d-studio-pro.git
    cd 3d-studio-pro
